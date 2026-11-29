@@ -486,8 +486,10 @@ app.get('/sitemap.xml', (req, res) => {
       ].join('\n');
     });
 
-    if (eventUrls.length && xml.includes('</urlset>')) {
-      xml = xml.replace('</urlset>', eventUrls.join('\n') + '\n</urlset>');
+    const blogUrls = blogPublicPosts().map(post => ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`, `    <lastmod>${escapeXml(String(post.updatedAt || post.publishedAt || '').slice(0, 10))}</lastmod>`, '    <changefreq>monthly</changefreq>', '    <priority>0.5</priority>', '  </url>'].join('\n'));
+    const dynamicUrls = [...eventUrls, ...blogUrls];
+    if (dynamicUrls.length && xml.includes('</urlset>')) {
+      xml = xml.replace('</urlset>', dynamicUrls.join('\n') + '\n</urlset>');
     }
 
     res.set('Cache-Control', 'no-store');
@@ -622,6 +624,64 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
+
+
+/* Avon Toastmasters blog: JSON-backed posts and moderated visitor comments. */
+const blogDataFile = path.join(__dirname, 'data', 'blog.json');
+const blogCommentAttempts = new Map();
+function readBlogData() {
+  try { const data = JSON.parse(fs.readFileSync(blogDataFile, 'utf8')); return { posts: Array.isArray(data.posts) ? data.posts : [], comments: Array.isArray(data.comments) ? data.comments : [] }; }
+  catch { return { posts: [], comments: [] }; }
+}
+function writeBlogData(data) {
+  fs.mkdirSync(path.dirname(blogDataFile), { recursive: true, mode: 0o750 });
+  const tmp = blogDataFile + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { mode: 0o640 });
+  fs.renameSync(tmp, blogDataFile);
+}
+function blogSlug(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
+}
+function blogPublicPosts() {
+  return readBlogData().posts.filter(p => p.status === 'published' && p.title && p.slug)
+    .sort((a,b) => String(b.publishedAt || b.updatedAt).localeCompare(String(a.publishedAt || a.updatedAt)));
+}
+function blogDate(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-NZ',{dateStyle:'long',timeZone:'Pacific/Auckland'}).format(d);
+}
+const blogCommentWindow = 15 * 60 * 1000;
+function blogCommentAllowed(ip) {
+  const now = Date.now(), key = String(ip || 'unknown');
+  let r = blogCommentAttempts.get(key);
+  if (!r || now-r.startedAt >= blogCommentWindow) r = { startedAt: now, count: 0 };
+  r.count++; blogCommentAttempts.set(key,r);
+  if (blogCommentAttempts.size > 1000) for (const [k,v] of blogCommentAttempts) if (now-v.startedAt >= blogCommentWindow) blogCommentAttempts.delete(k);
+  return r.count <= 3;
+}
+app.get('/blog', (req,res) => {
+  const posts = blogPublicPosts();
+  res.render('blog/index',{posts,blogDate,notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
+});
+app.get('/blog/:slug', (req,res,next) => {
+  const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && p.status==='published');
+  if (!post) return next();
+  const comments=data.comments.filter(c=>c.postId===post.id && c.status==='approved').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+  res.render('blog/post',{post,comments,blogDate,error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
+});
+app.post('/blog/:slug/comments', (req,res) => {
+  const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&p.status==='published');
+  if (!post) return res.sendStatus(404);
+  const ip=req.ip||req.socket.remoteAddress||'unknown';
+  if (!blogCommentAllowed(ip)) return res.status(429).send('Too many comments. Please wait 15 minutes before trying again.');
+  if (cleanText(req.body.website_url,200)) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
+  const name=cleanText(req.body.name,80), email=cleanText(req.body.email,254).toLowerCase(), body=cleanMultilineText(req.body.body,2000);
+  if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
+  data.comments.push({id:crypto.randomUUID(),postId:post.id,name,email,body,status:'pending',createdAt:new Date().toISOString()});
+  writeBlogData(data);
+  res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
+});
 
 /* Private webmaster dashboard. It is not linked publicly or listed in the sitemap. */
 app.use('/admin', (req, res, next) => {
@@ -1323,6 +1383,37 @@ app.get('/admin/maintenance',requireAdministrator,(req,res)=>{const settings=rea
 app.post('/admin/maintenance',requireAdministrator,(req,res)=>{if(!validCsrf(req,res))return;const old=readAdminSettings(),enabled=req.body.enabled==='on',title=cleanText(req.body.title,100)||'We’ll be back shortly',message=cleanMultilineText(req.body.message,1000)||'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startValue=cleanText(req.body.startAt,16),endValue=cleanText(req.body.endAt,16);const parseLocal=value=>{if(!value)return '';if(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error('Enter valid New Zealand date and time values.');const [date,time]=value.split('T');return eventLocalDateTimeToUtc(date,time).toISOString()};let startAt='',endAt='';try{startAt=parseLocal(startValue);endAt=parseLocal(endValue)}catch(error){return res.status(400).render('admin/maintenance',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,maintenance:{...old.maintenance,enabled,title,message},status:maintenanceStatus(),startInput:startValue,endInput:endValue,saved:false,error:error.message})}if(startAt&&endAt&&Date.parse(endAt)<=Date.parse(startAt))return res.status(400).render('admin/maintenance',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,maintenance:{...old.maintenance,enabled,title,message},status:maintenanceStatus(),startInput:startValue,endInput:endValue,saved:false,error:'The maintenance end time must be after the start time.'});writeAdminSettings({...old,maintenance:{enabled,title,message,startAt,endAt,updatedAt:new Date().toISOString(),updatedBy:req.adminSession.username}});res.redirect(303,'/admin/maintenance?saved=1')});
 app.get('/admin/activity', requireAdmin, (req, res) => {
   res.json({ ok: true, expiresAt: req.adminSession.expiresAt });
+});
+
+
+/* Blog administration. All mutations require an authenticated admin session and CSRF. */
+app.get('/admin/blog', requireAdmin, (req,res) => {
+  const data=readBlogData();
+  res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:''});
+});
+app.post('/admin/blog/save', requireAdmin, (req,res) => {
+  if(!validCsrf(req,res)) return;
+  const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=cleanMultilineText(req.body.body,12000),status=req.body.status==='published'?'published':'draft';
+  if(title.length<4||slug.length<3||body.length<30) return res.status(400).send('Add a title, a valid URL slug, and an article of at least 30 characters.');
+  if(data.posts.some(p=>p.id!==id&&p.slug===slug)) return res.status(400).send('That blog URL is already in use.');
+  const old=data.posts.find(p=>p.id===id),now=new Date().toISOString();
+  const post={id,title,slug,excerpt,body,status,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):''};
+  const i=data.posts.findIndex(p=>p.id===id); if(i>=0)data.posts[i]=post;else data.posts.unshift(post);
+  writeBlogData(data); res.redirect(303,'/admin/blog?saved=1');
+});
+app.post('/admin/blog/delete', requireAdmin, (req,res) => {
+  if(!validCsrf(req,res)) return;
+  const data=readBlogData(),id=cleanText(req.body.id,80);
+  data.posts=data.posts.filter(p=>p.id!==id); data.comments=data.comments.filter(c=>c.postId!==id); writeBlogData(data);
+  res.redirect(303,'/admin/blog?saved=1');
+});
+app.post('/admin/blog/comment', requireAdmin, (req,res) => {
+  if(!validCsrf(req,res)) return;
+  const data=readBlogData(),comment=data.comments.find(c=>c.id===req.body.id);
+  if(!comment)return res.status(404).send('Comment not found.');
+  if(req.body.action==='approve')comment.status='approved';else if(req.body.action==='reject')comment.status='rejected';else return res.status(400).send('Invalid moderation action.');
+  comment.moderatedAt=new Date().toISOString();comment.moderatedBy=req.adminSession.username;writeBlogData(data);
+  res.redirect(303,'/admin/blog?saved=1');
 });
 
 app.get('/admin/events', requireAdmin, (req, res) => {
