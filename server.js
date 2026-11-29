@@ -675,7 +675,7 @@ app.post('/blog/:slug/comments', (req,res) => {
   if (!blogCommentAllowed(ip)) return res.status(429).send('Too many comments. Please wait 15 minutes before trying again.');
   if (cleanText(req.body.website_url,200)) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
   const name=cleanText(req.body.name,80), email=cleanText(req.body.email,254).toLowerCase(), body=cleanMultilineText(req.body.body,2000);
-  if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
+  if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
   data.comments.push({id:crypto.randomUUID(),postId:post.id,name,email,body,status:'pending',createdAt:new Date().toISOString()});
   writeBlogData(data);
   res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
