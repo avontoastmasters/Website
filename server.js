@@ -486,8 +486,10 @@ app.get('/sitemap.xml', (req, res) => {
       ].join('\n');
     });
 
-    if (eventUrls.length && xml.includes('</urlset>')) {
-      xml = xml.replace('</urlset>', eventUrls.join('\n') + '\n</urlset>');
+    const blogUrls = blogPublicPosts().map(post => ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`, `    <lastmod>${escapeXml(String(post.updatedAt || post.publishedAt || '').slice(0, 10))}</lastmod>`, '    <changefreq>monthly</changefreq>', '    <priority>0.5</priority>', '  </url>'].join('\n'));
+    const dynamicUrls = [...eventUrls, ...blogUrls];
+    if (dynamicUrls.length && xml.includes('</urlset>')) {
+      xml = xml.replace('</urlset>', dynamicUrls.join('\n') + '\n</urlset>');
     }
 
     res.set('Cache-Control', 'no-store');
