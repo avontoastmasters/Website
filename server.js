@@ -1790,6 +1790,13 @@ app.use(express.static(path.join(__dirname, 'public'), {
   dotfiles: 'deny'
 }));
 
+// Make the current announcement and maintenance state available to every server-rendered page.
+app.use((req, res, next) => {
+  res.locals.announcement = getPublicAnnouncement();
+  res.locals.maintenanceMode = isMaintenanceActive();
+  next();
+});
+
 // Public maintenance gate. Static assets and admin routes remain available; authenticated
 // administrators can browse the real site while everyone else receives HTTP 503.
 app.use((req,res,next)=>{
