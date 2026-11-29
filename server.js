@@ -662,13 +662,13 @@ function blogCommentAllowed(ip) {
 }
 app.get('/blog', (req,res) => {
   const posts = blogPublicPosts();
-  res.render('blog/index',{posts,blogDate,notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
+  res.render('blog/index',{posts,blogDate,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
 });
 app.get('/blog/:slug', (req,res,next) => {
   const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && p.status==='published');
   if (!post) return next();
   const comments=data.comments.filter(c=>c.postId===post.id && c.status==='approved').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
-  res.render('blog/post',{post,comments,blogDate,error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
+  res.render('blog/post',{post,comments,blogDate,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
 });
 app.post('/blog/:slug/comments', (req,res) => {
   const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&p.status==='published');
