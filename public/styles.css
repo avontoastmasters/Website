@@ -1495,3 +1495,11 @@ button,input,select,textarea{font-family:"Source Sans 3","Arial",sans-serif}
     margin-left: clamp(40px, 7vw, 130px) !important;
   }
 }
+
+
+/* Shared page typography and high-contrast blog/banner fixes. */
+body{font-family:"Source Sans 3",sans-serif}
+h1,h2,h3,.brand-copy strong,.brand-copy>span{font-family:"Montserrat",sans-serif}
+.maintenance-preview-banner{position:relative;z-index:30;padding:11px 16px;background:#fff4cf;border-bottom:2px solid #d5ad31;color:#493b0b;text-align:center;font:700 14px/1.5 "Source Sans 3",sans-serif}
+.maintenance-preview-banner a{color:#004165;font-weight:800;text-decoration:underline}
+.site-announcement{position:relative;z-index:19}
