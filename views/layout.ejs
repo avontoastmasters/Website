@@ -54,7 +54,7 @@
 </script>
 
 <% if (pageName !== 'index') { %>
-<script type="application/ld+json"><%- JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "Home", "item": "https://toastmasters.net.nz/" }, { "@type": "ListItem", "position": 2, "name": pageName === 'event' ? 'Events' : ({about:"About Avon",meetings:"Meetings",events:"Events",experience:"What to Expect",benefits:"Benefits",visit:"Visit Avon",join:"Join Avon",faq:"FAQs","public-speaking-christchurch":"Public Speaking Christchurch"}[pageName] || "Avon Toastmasters"), "item": pageName === 'event' ? 'https://toastmasters.net.nz/events.html' : "https://toastmasters.net.nz/" + pageName + ".html" }, ...(pageName === 'event' ? [{ "@type": "ListItem", "position": 3, "name": event.title, "item": eventUrl }] : [])] }) %></script>
+<script type="application/ld+json"><%- JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "Home", "item": "https://toastmasters.net.nz/" }, { "@type": "ListItem", "position": 2, "name": pageName === 'event' ? 'Events' : ({about:"About Avon",meetings:"Meetings",events:"Events",experience:"What to Expect",benefits:"Benefits",visit:"Visit Avon",join:"Join Avon",faq:"FAQs","public-speaking-christchurch":"Public Speaking Christchurch"}[pageName] || "Avon Toastmasters"), "item": pageName === 'event' ? 'https://toastmasters.net.nz/events' : "https://toastmasters.net.nz/" + pageName }, ...(pageName === 'event' ? [{ "@type": "ListItem", "position": 3, "name": event.title, "item": eventUrl }] : [])] }) %></script>
 <% } %>
 <% if (pageName === 'visit') { %>
 <link rel="stylesheet" href="/contact-form.css">
