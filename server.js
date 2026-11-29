@@ -660,6 +660,36 @@ function blogCommentAllowed(ip) {
   if (blogCommentAttempts.size > 1000) for (const [k,v] of blogCommentAttempts) if (now-v.startedAt >= blogCommentWindow) blogCommentAttempts.delete(k);
   return r.count <= 3;
 }
+// Apply maintenance mode and shared header state to the blog routes, which are registered before the site-wide page middleware.
+app.use('/blog', (req, res, next) => {
+  const maintenanceMode = isMaintenanceActive();
+  res.locals.announcement = getPublicAnnouncement();
+  res.locals.maintenanceMode = maintenanceMode;
+  if (!maintenanceMode) return next();
+
+  const session = getAdminSession(req);
+  const eligibleAdmin = session && session.authStage === 'verified' &&
+    readAdminUsers().find(user =>
+      user.id === session.userId &&
+      user.enabled &&
+      user.role === 'administrator' &&
+      !user.mustChangePassword
+    );
+  if (eligibleAdmin) {
+    res.locals.maintenancePreview = true;
+    return next();
+  }
+
+  const maintenance = readAdminSettings().maintenance;
+  res.set('Retry-After', '3600')
+    .set('X-Robots-Tag', 'noindex, nofollow')
+    .set('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return res.status(503).type('text/plain').send('The website is temporarily unavailable for maintenance.');
+  }
+  return res.status(503).render('maintenance', { maintenance });
+});
+
 app.get('/blog', (req,res) => {
   const posts = blogPublicPosts();
   res.render('blog/index',{posts,blogDate,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
@@ -1823,7 +1853,7 @@ app.get('/index.html', (req, res) => res.redirect(301, '/'));
 // Short, memorable link for visitors to leave an Avon Toastmasters Google review.
 app.get('/review', (req, res) => res.redirect(302, 'https://search.google.com/local/writereview?placeid=ChIJm5X6pmiLMW0R_nscPejQJ5Q'));
 
-app.get('/events.html', (req, res, next) => {
+app.get('/events', (req, res, next) => {
   const events = getPublicEvents();
   res.render('layout', {
     pageName: 'events',
@@ -2017,16 +2047,32 @@ app.get('/events/:slug', (req, res, next) => {
   });
 });
 
+// Keep legacy .html addresses working while making clean URLs canonical.
+const legacyPageRedirects = {
+  '/about.html': '/about',
+  '/benefits.html': '/benefits',
+  '/experience.html': '/experience',
+  '/faq.html': '/faq',
+  '/join.html': '/join',
+  '/meetings.html': '/meetings',
+  '/visit.html': '/visit',
+  '/events.html': '/events',
+  '/public-speaking-christchurch.html': '/public-speaking-christchurch'
+};
+for (const [legacyUrl, cleanUrl] of Object.entries(legacyPageRedirects)) {
+  app.get(legacyUrl, (req, res) => res.redirect(301, cleanUrl));
+}
+
 const pages = {
   '/': 'index',
-  '/about.html': 'about',
-  '/benefits.html': 'benefits',
-  '/experience.html': 'experience',
-  '/faq.html': 'faq',
-  '/join.html': 'join',
-  '/meetings.html': 'meetings',
-  '/visit.html': 'visit',
-  '/public-speaking-christchurch.html': 'public-speaking-christchurch'
+  '/about': 'about',
+  '/benefits': 'benefits',
+  '/experience': 'experience',
+  '/faq': 'faq',
+  '/join': 'join',
+  '/meetings': 'meetings',
+  '/visit': 'visit',
+  '/public-speaking-christchurch': 'public-speaking-christchurch'
 };
 
 for (const [url, pageName] of Object.entries(pages)) {
