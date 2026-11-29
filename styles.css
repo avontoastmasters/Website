@@ -790,3 +790,15 @@ button,input,select,textarea{font-family:"Source Sans 3","Arial",sans-serif}
  header.header .head-inner nav#nav>a{font-size:.76rem!important}
  header.header .head-inner nav#nav>a.nav-cta{padding:12px 13px!important}
 }
+
+
+/* Admin-only maintenance preview banner */
+.maintenance-preview-banner{position:relative;z-index:19;background:#fff4d6;border-bottom:1px solid #e8c76a;color:#513d0b;padding:12px 22px;font:600 .9rem/1.45 "DM Sans",sans-serif}
+.maintenance-preview-banner__inner{width:min(1160px,100%);margin:0 auto;display:flex;align-items:center;gap:13px}
+.maintenance-preview-banner__icon{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:50%;background:#f2df74;color:#513d0b;font-weight:900}
+.maintenance-preview-banner__inner>div{display:flex;flex-direction:column;gap:1px;flex:1}
+.maintenance-preview-banner__inner strong{font-weight:800}
+.maintenance-preview-banner__inner>div span{font-weight:500;font-size:.82rem}
+.maintenance-preview-banner__inner>a{display:inline-flex;align-items:center;gap:7px;color:#004165;font-weight:800;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.maintenance-preview-banner__inner>a:hover{color:#772432}
+@media(max-width:600px){.maintenance-preview-banner{padding:11px 17px}.maintenance-preview-banner__inner{align-items:flex-start;gap:10px;flex-wrap:wrap}.maintenance-preview-banner__inner>div{min-width:calc(100% - 45px)}.maintenance-preview-banner__inner>a{margin-left:38px}}
