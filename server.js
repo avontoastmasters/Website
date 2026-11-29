@@ -638,8 +638,7 @@ function writeBlogData(data) {
   fs.renameSync(tmp, blogDataFile);
 }
 function blogSlug(value) {
-  return String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
 }
 function blogPublicPosts() {
   return readBlogData().posts.filter(p => p.status === 'published' && p.title && p.slug)
