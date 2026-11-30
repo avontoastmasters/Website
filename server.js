@@ -1815,6 +1815,22 @@ app.post('/admin/logout', requireAdmin, (req, res) => {
   res.redirect(303, '/admin');
 });
 
+// Keep legacy .html addresses working while making clean URLs canonical.
+const legacyPageRedirects = {
+  '/about.html': '/about',
+  '/benefits.html': '/benefits',
+  '/experience.html': '/experience',
+  '/faq.html': '/faq',
+  '/join.html': '/join',
+  '/meetings.html': '/meetings',
+  '/visit.html': '/visit',
+  '/events.html': '/events',
+  '/public-speaking-christchurch.html': '/public-speaking-christchurch'
+};
+for (const [legacyUrl, cleanUrl] of Object.entries(legacyPageRedirects)) {
+  app.get(legacyUrl, (req, res) => res.redirect(301, cleanUrl));
+}
+
 app.use(express.static(path.join(__dirname, 'public'), {
   index: false,
   dotfiles: 'deny'
@@ -2046,22 +2062,6 @@ app.get('/events/:slug', (req, res, next) => {
     res.type('html').send(html);
   });
 });
-
-// Keep legacy .html addresses working while making clean URLs canonical.
-const legacyPageRedirects = {
-  '/about.html': '/about',
-  '/benefits.html': '/benefits',
-  '/experience.html': '/experience',
-  '/faq.html': '/faq',
-  '/join.html': '/join',
-  '/meetings.html': '/meetings',
-  '/visit.html': '/visit',
-  '/events.html': '/events',
-  '/public-speaking-christchurch.html': '/public-speaking-christchurch'
-};
-for (const [legacyUrl, cleanUrl] of Object.entries(legacyPageRedirects)) {
-  app.get(legacyUrl, (req, res) => res.redirect(301, cleanUrl));
-}
 
 const pages = {
   '/': 'index',
