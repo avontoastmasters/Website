@@ -676,9 +676,35 @@ function sanitiseBlogHtml(value) {
 function blogSlug(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
 }
+function blogPostIsPublic(post, now = Date.now()) {
+  if (!post || !post.title || !post.slug) return false;
+  if (post.status === 'published') return true;
+  if (post.status !== 'scheduled' || !post.publishAt) return false;
+  const publishTime = Date.parse(post.publishAt);
+  return Number.isFinite(publishTime) && publishTime <= now;
+}
 function blogPublicPosts() {
-  return readBlogData().posts.filter(p => p.status === 'published' && p.title && p.slug)
-    .sort((a,b) => String(b.publishedAt || b.updatedAt).localeCompare(String(a.publishedAt || a.updatedAt)));
+  const now = Date.now();
+  return readBlogData().posts.filter(post => blogPostIsPublic(post, now))
+    .sort((a,b) => String(b.publishedAt || b.publishAt || b.updatedAt).localeCompare(String(a.publishedAt || a.publishAt || a.updatedAt)));
+}
+function nzLocalDateTimeToIso(value) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value || ''));
+  if (!match) return '';
+  const [, year, month, day, hour, minute] = match;
+  const desired = Date.UTC(+year, +month - 1, +day, +hour, +minute);
+  const offsetAt = instant => {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Pacific/Auckland', timeZoneName:'longOffset' }).formatToParts(new Date(instant));
+    const zone = parts.find(part => part.type === 'timeZoneName')?.value || 'GMT+00:00';
+    const offset = /GMT([+-])(\\d{2}):(\\d{2})/.exec(zone);
+    return offset ? (offset[1] === '+' ? 1 : -1) * (+offset[2] * 60 + +offset[3]) : 0;
+  };
+  let instant = desired - offsetAt(desired) * 60000;
+  instant = desired - offsetAt(instant) * 60000;
+  const check = new Intl.DateTimeFormat('en-CA', { timeZone:'Pacific/Auckland', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date(instant));
+  const actual = Object.fromEntries(check.map(part => [part.type, part.value]));
+  if (actual.year !== year || actual.month !== month || actual.day !== day || actual.hour !== hour || actual.minute !== minute) return '';
+  return new Date(instant).toISOString();
 }
 function blogDate(value) {
   if (!value) return '';
@@ -729,14 +755,14 @@ app.get('/blog', (req,res) => {
   res.render('blog/index',{posts,blogDate,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
 });
 app.get('/blog/:slug', (req,res,next) => {
-  const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && p.status==='published');
+  const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && blogPostIsPublic(p));
   if (!post) return next();
   const comments=data.comments.filter(c=>c.postId===post.id && c.status==='approved').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
   post.body=sanitiseBlogHtml(post.body);
   res.render('blog/post',{post,comments,blogDate,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
 });
 app.post('/blog/:slug/comments', (req,res) => {
-  const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&p.status==='published');
+  const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&blogPostIsPublic(p));
   if (!post) return res.sendStatus(404);
   const ip=req.ip||req.socket.remoteAddress||'unknown';
   if (!blogCommentAllowed(ip)) return res.status(429).send('Too many comments. Please wait 15 minutes before trying again.');
@@ -1458,11 +1484,15 @@ app.get('/admin/blog', requireAdmin, (req,res) => {
 });
 app.post('/admin/blog/save', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
-  const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=sanitiseBlogHtml(req.body.body),status=req.body.status==='published'?'published':'draft';
+  const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=sanitiseBlogHtml(req.body.body);
+  const requestedStatus=req.body.status==='published'?'published':req.body.status==='scheduled'?'scheduled':'draft';
+  const publishAt=requestedStatus==='scheduled'?nzLocalDateTimeToIso(req.body.publishAt):'';
   if(title.length<4||slug.length<3||body.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30) return res.status(400).send('Add a title, a valid URL slug, and an article of at least 30 characters.');
+  if(requestedStatus==='scheduled'&&(!publishAt||Date.parse(publishAt)<=Date.now())) return res.status(400).send('Choose a valid future publication date and time in New Zealand time.');
   if(data.posts.some(p=>p.id!==id&&p.slug===slug)) return res.status(400).send('That blog URL is already in use.');
   const old=data.posts.find(p=>p.id===id),now=new Date().toISOString();
-  const post={id,title,slug,excerpt,body,status,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):''};
+  const status=requestedStatus;
+  const post={id,title,slug,excerpt,body,status,publishAt,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):status==='scheduled'?publishAt:''};
   const i=data.posts.findIndex(p=>p.id===id); if(i>=0)data.posts[i]=post;else data.posts.unshift(post);
   writeBlogData(data); res.redirect(303,'/admin/blog?saved=1');
 });
