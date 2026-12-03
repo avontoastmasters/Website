@@ -178,7 +178,7 @@ module.exports = function registerGuestbook(app, deps) {
   app.get('/admin/guestbook/:id', requireAdministrator, (req, res) => {
     noCache(res);
     const entry = read().find(x => x.id === req.params.id);
-    if (!entry) return res.status(404).render('404');
+    if (!entry) return res.status(404).type('text/plain').send('Guest book entry not found.');
     const submitted = nzDateTime(entry.submittedAt);
     const meetingDateFormatted = entry.meetingDate ? displayMeetingDate(entry.meetingDate) : '';
     const details = [
