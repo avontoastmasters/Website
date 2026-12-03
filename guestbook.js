@@ -202,7 +202,7 @@ module.exports = function registerGuestbook(app, deps) {
     const entry = read().find(x => x.id === req.params.id);
     if (!entry) return res.status(404).type('text/plain').send('Guest book entry not found.');
     const submitted = nzDateTime(entry.submittedAt);
-    const meetingDateFormatted = entry.meetingDate ? displayMeetingDate(entry.meetingDate) : '';
+    const meetingDateFormatted = entry.submittedAt ? nzDisplayDate(new Date(entry.submittedAt)) : (entry.meetingDate ? displayMeetingDate(entry.meetingDate) : '');
     const details = [
       { label: 'First name', value: entry.firstName },
       { label: 'Last name', value: entry.lastName },
