@@ -175,6 +175,20 @@ module.exports = function registerGuestbook(app, deps) {
     res.render('admin/guestbook', { username: req.adminSession.username, role: req.adminSession.role, csrf: req.adminSession.csrf, rows, total: all.length, from, to, q });
   });
 
+  app.get('/admin/guestbook/export.csv', requireAdministrator, (req, res) => {
+    noCache(res);
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : '';
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : '';
+    const rows = read().filter(x => {
+      const date = nzDate(new Date(x.submittedAt));
+      return (!from || date >= from) && (!to || date <= to);
+    });
+    const columns = ['submittedAt','meetingDate','firstName','lastName','email','phone','suburb','firstVisit','heardAbout','interests','joining','comments'];
+    const lines = [columns.join(','), ...rows.map(x => columns.map(k => csvCell(Array.isArray(x[k]) ? x[k].join('; ') : x[k])).join(','))];
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="avon-guestbook-' + (from || 'all') + '-to-' + (to || 'all') + '.csv"' });
+    res.send('\uFEFF' + lines.join('\r\n'));
+  });
+
   app.get('/admin/guestbook/:id', requireAdministrator, (req, res) => {
     noCache(res);
     const entry = read().find(x => x.id === req.params.id);
@@ -199,20 +213,6 @@ module.exports = function registerGuestbook(app, deps) {
       username: req.adminSession.username, role: req.adminSession.role, csrf: req.adminSession.csrf,
       entry, details, submittedDate: submitted.date, submittedTime: submitted.time
     });
-  });
-
-  app.get('/admin/guestbook/export.csv', requireAdministrator, (req, res) => {
-    noCache(res);
-    const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : '';
-    const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : '';
-    const rows = read().filter(x => {
-      const date = nzDate(new Date(x.submittedAt));
-      return (!from || date >= from) && (!to || date <= to);
-    });
-    const columns = ['submittedAt','meetingDate','firstName','lastName','email','phone','suburb','firstVisit','heardAbout','interests','joining','comments'];
-    const lines = [columns.join(','), ...rows.map(x => columns.map(k => csvCell(Array.isArray(x[k]) ? x[k].join('; ') : x[k])).join(','))];
-    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="avon-guestbook-' + (from || 'all') + '-to-' + (to || 'all') + '.csv"' });
-    res.send('\uFEFF' + lines.join('\r\n'));
   });
 
   app.post('/admin/guestbook/delete', requireAdministrator, (req, res) => {
