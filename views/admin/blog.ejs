@@ -15,6 +15,12 @@
 #blog-editor-source{display:none;min-height:360px;border:0;border-radius:0;padding:14px;font:14px/1.6 ui-monospace,monospace;resize:vertical}
 .blog-editor-help{font-size:.85rem;color:#5b6e77}#blog-preview{display:none;min-height:360px;padding:1.25rem;background:#fff;line-height:1.7;border:1px solid #d9e1e4}
 .blog-actions .admin-button{border:0}.blog-word-count{margin-left:auto;color:#5b6e77;font-size:.82rem}
+.blog-editor-tools{display:flex;gap:.5rem;flex-wrap:wrap;margin:.65rem 0}.blog-editor-tools button,.blog-editor-tools select{padding:.55rem .75rem;border:1px solid #bdcbd0;border-radius:5px;background:#fff;color:#004165;font-weight:700}
+.blog-code-panel{display:none;width:100%;min-height:360px;padding:14px;border:1px solid #bdcbd0;font:14px/1.6 ui-monospace,monospace;resize:vertical}
+#blog-preview{overflow-wrap:anywhere}#blog-preview img{max-width:100%;height:auto}#blog-preview table{width:100%;border-collapse:collapse}#blog-preview td,#blog-preview th{border:1px solid #bdcbd0;padding:.5rem}
+.blog-editor-shell:fullscreen{background:#fff;padding:1rem;overflow:auto}.blog-editor-shell:fullscreen #blog-editor .ql-editor{min-height:70vh}
+.blog-preview-mobile{max-width:390px;margin:1rem auto}.blog-preview-desktop{max-width:100%;margin:1rem auto}
+.blog-toolbar button[aria-pressed=true]{background:#f2df74}
 @media(max-width:650px){.admin-content{padding:0 .6rem}.admin-panel{padding:1rem}.blog-table{font-size:.86rem}.blog-table td,.blog-table th{padding:.45rem}.blog-toolbar{gap:.3rem}.blog-toolbar button,.blog-toolbar select{font-size:.78rem;padding:5px}}
 </style>
 </head>
@@ -36,14 +42,15 @@
 <div class="blog-toolbar" role="toolbar" aria-label="Article formatting">
 <select id="blog-format" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>
 <button type="button" data-format="bold"><b>B</b></button><button type="button" data-format="italic"><i>I</i></button><button type="button" data-format="underline"><u>U</u></button><button type="button" data-format="strike"><s>S</s></button>
-<button type="button" id="blog-link">Link</button><button type="button" id="blog-colour">Text colour</button><input type="color" id="blog-colour-picker" value="#004165" aria-label="Choose text colour" style="width:38px;height:36px;padding:2px">
+<select id="blog-font" aria-label="Font"><option value="">Default font</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Tahoma">Tahoma</option><option value="Verdana">Verdana</option></select><select id="blog-size" aria-label="Font size"><option value="">Normal size</option><option value="small">Small</option><option value="large">Large</option><option value="huge">Extra large</option></select>
+<button type="button" id="blog-link">Link</button><button type="button" id="blog-image">Image URL</button><button type="button" id="blog-table">Insert table</button><button type="button" id="blog-video">Video link</button><button type="button" id="blog-colour">Text colour</button><input type="color" id="blog-colour-picker" value="#004165" aria-label="Choose text colour" style="width:38px;height:36px;padding:2px">
 <button type="button" id="blog-highlight">Highlight</button><input type="color" id="blog-highlight-picker" value="#f2df74" aria-label="Choose highlight colour" style="width:38px;height:36px;padding:2px">
-<button type="button" data-align="left">Left</button><button type="button" data-align="center">Centre</button><button type="button" data-align="right">Right</button>
+<button type="button" data-align="left">Left</button><button type="button" data-align="center">Centre</button><button type="button" data-align="right">Right</button><button type="button" data-align="justify">Justify</button><button type="button" id="blog-indent">Indent</button><button type="button" id="blog-clear">Clear formatting</button>
 <button type="button" data-list="ordered">1. List</button><button type="button" data-list="bullet">• List</button><button type="button" data-format="blockquote">Quote</button>
-<button type="button" id="blog-undo">Undo</button><button type="button" id="blog-redo">Redo</button><button type="button" id="blog-source-toggle">HTML source</button><button type="button" id="blog-preview-toggle">Preview</button>
+<button type="button" id="blog-undo">Undo</button><button type="button" id="blog-redo">Redo</button><button type="button" id="blog-source-toggle">HTML source</button><button type="button" id="blog-bbcode-toggle">BBCode</button><button type="button" id="blog-fullscreen">Full screen</button><button type="button" id="blog-preview-toggle">Preview</button>
 <span class="blog-word-count" id="blog-word-count">0 words</span>
 </div>
-<div class="blog-editor-shell"><div id="blog-editor"></div><textarea id="blog-editor-source" spellcheck="false" aria-label="HTML source"></textarea></div><article id="blog-preview" aria-label="Article preview"></article>
+<div class="blog-editor-shell" id="blog-editor-shell"><div id="blog-editor"></div><textarea class="blog-code-panel" id="blog-editor-source" spellcheck="false" aria-label="HTML source"></textarea><textarea class="blog-code-panel" id="blog-editor-bbcode" spellcheck="true" aria-label="BBCode source" placeholder="[b]Bold[/b] [i]Italic[/i] [url=https://example.com]Link[/url]"></textarea></div><div class="blog-editor-tools"><button type="button" id="blog-preview-mobile">Mobile preview</button><button type="button" id="blog-preview-desktop">Desktop preview</button><span class="blog-editor-help" id="blog-draft-status" aria-live="polite">Draft recovery is on for this browser.</span></div><article id="blog-preview" aria-label="Article preview"></article>
 <input type="hidden" name="body" id="blog-body" value="">
 </div>
 <label>Status<select name="status"><option value="draft" <%= !editing||editing.status!=='published'?'selected':'' %>>Draft (private)</option><option value="published" <%= editing&&editing.status==='published'?'selected':'' %>>Published</option></select></label>
@@ -57,7 +64,7 @@
 (() => {
  const form=document.getElementById('blog-post-form'), editorEl=document.getElementById('blog-editor'), source=document.getElementById('blog-editor-source'), body=document.getElementById('blog-body');
  if(!window.Quill||!form)return;
- const quill=new Quill(editorEl,{theme:'snow',modules:{toolbar:false},formats:['header','bold','italic','underline','strike','color','background','align','list','blockquote','link']});
+ const quill=new Quill(editorEl,{theme:'snow',modules:{toolbar:false},formats:['header','bold','italic','underline','strike','color','background','align','list','blockquote','link','font','size','indent','image']});
  const initial=<%- JSON.stringify(editing?editing.body:'').replace(/</g,'\\u003c') %>;
  if(initial){quill.clipboard.dangerouslyPasteHTML(initial);}
  let sourceMode=false;
@@ -76,6 +83,9 @@
  document.getElementById('blog-source-toggle').addEventListener('click',e=>{if(!sourceMode){source.value=quill.root.innerHTML;editorEl.parentElement.style.display='none';source.style.display='block';e.target.textContent='Visual editor';sourceMode=true;}else{quill.setText('');quill.clipboard.dangerouslyPasteHTML(source.value);source.style.display='none';editorEl.parentElement.style.display='block';e.target.textContent='HTML source';sourceMode=false;}count();});
 
  const preview=document.getElementById('blog-preview'), previewToggle=document.getElementById('blog-preview-toggle');
+ const bbcode=document.getElementById('blog-editor-bbcode');let bbcodeMode=false;
+ const bbToHtml=value=>{let v=htmlEscape(value);v=v.replace(/\\[b\\]([\\s\\S]*?)\\[\\/b\\]/gi,'<strong>$1</strong>').replace(/\\[i\\]([\\s\\S]*?)\\[\\/i\\]/gi,'<em>$1</em>').replace(/\\[u\\]([\\s\\S]*?)\\[\\/u\\]/gi,'<u>$1</u>').replace(/\\[s\\]([\\s\\S]*?)\\[\\/s\\]/gi,'<s>$1</s>').replace(/\\[quote\\]([\\s\\S]*?)\\[\\/quote\\]/gi,'<blockquote>$1</blockquote>').replace(/\\[url=(https?:\\/\\/[^\\s\\]]+)\\]([\\s\\S]*?)\\[\\/url\\]/gi,'<a href="$1">$2</a>').replace(/\\[url\\](https?:\\/\\/[^\\s\\[]+)\\[\\/url\\]/gi,'<a href="$1">$1</a>').replace(/\\[h([1-3])\\]([\\s\\S]*?)\\[\\/h\\1\\]/gi,'<h$1>$2</h$1>').replace(/\\[br\\s*\\/\\]/gi,'<br>').replace(/\\r?\\n/g,'<br>');return v;};
+ const htmlToBb=value=>value.replace(/<strong>|<b>/gi,'[b]').replace(/<\\/strong>|<\\/b>/gi,'[/b]').replace(/<em>|<i>/gi,'[i]').replace(/<\\/em>|<\\/i>/gi,'[/i]').replace(/<u>/gi,'[u]').replace(/<\\/u>/gi,'[/u]').replace(/<s>|<strike>/gi,'[s]').replace(/<\\/s>|<\\/strike>/gi,'[/s]').replace(/<blockquote>/gi,'[quote]').replace(/<\\/blockquote>/gi,'[/quote]').replace(/<a href="([^"]+)">([\\s\\S]*?)<\\/a>/gi,'[url=$1]$2[/url]').replace(/<br\\s*\\/?>(?:\\s*)/gi,'\\n').replace(/<\\/?p[^>]*>/gi,'\\n').replace(/<[^>]+>/g,'');
  let previewMode=false;
  previewToggle.addEventListener('click',()=>{
    if(!previewMode){
@@ -92,8 +102,16 @@
      previewMode=false;
    }
  });
- quill.on('text-change',count);source.addEventListener('input',count);
- form.addEventListener('submit',e=>{body.value=sourceMode?source.value:quill.root.innerHTML;if(body.value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30){e.preventDefault();alert('Please add at least 30 characters of article content.');}});
- if(form.querySelector('input[name="id"]').value==='')quill.setText('');count();
+ document.getElementById('blog-bbcode-toggle').addEventListener('click',e=>{if(!bbcodeMode){bbcode.value=htmlToBb(sourceMode?source.value:quill.root.innerHTML);editorEl.parentElement.style.display='none';source.style.display='none';bbcode.style.display='block';sourceMode=false;bbcodeMode=true;e.target.textContent='Convert BBCode';}else{quill.setText('');quill.clipboard.dangerouslyPasteHTML(bbToHtml(bbcode.value));bbcode.style.display='none';editorEl.parentElement.style.display='block';e.target.textContent='BBCode';bbcodeMode=false;}count();});
+ document.getElementById('blog-fullscreen').addEventListener('click',()=>{const shell=document.getElementById('blog-editor-shell');if(!document.fullscreenElement)shell.requestFullscreen?.();else document.exitFullscreen?.();});
+ document.getElementById('blog-preview-mobile').addEventListener('click',()=>{preview.className='blog-preview-mobile';preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;preview.style.display='block';});
+ document.getElementById('blog-preview-desktop').addEventListener('click',()=>{preview.className='blog-preview-desktop';preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;preview.style.display='block';});
+ const draftKey='avon-blog-draft:'+ (form.querySelector('input[name="id"]').value||'new');
+ const savedDraft=localStorage.getItem(draftKey);
+ if(savedDraft&&!initial&&confirm('A locally saved draft was found. Restore it?'))quill.clipboard.dangerouslyPasteHTML(savedDraft);
+ let draftTimer;quill.on('text-change',()=>{count();clearTimeout(draftTimer);draftTimer=setTimeout(()=>{localStorage.setItem(draftKey,quill.root.innerHTML);document.getElementById('blog-draft-status').textContent='Draft saved in this browser.';},700);});
+ source.addEventListener('input',count);bbcode.addEventListener('input',count);
+ form.addEventListener('submit',e=>{body.value=bbcodeMode?bbToHtml(bbcode.value):(sourceMode?source.value:quill.root.innerHTML);if(body.value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30){e.preventDefault();alert('Please add at least 30 characters of article content.');}});
+ if(form.querySelector('input[name="id"]').value==='')quill.setText('');count();form.addEventListener('submit',()=>localStorage.removeItem(draftKey));
 })();
 </script></body></html>
