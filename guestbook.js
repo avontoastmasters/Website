@@ -24,7 +24,7 @@ module.exports = function registerGuestbook(app, deps) {
   function nzDate(value) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
   }
-  function csvCell(value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; }
+  function csvCell(value) { let text = String(value == null ? '' : value); if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text; return '"' + text.replace(/"/g, '""') + '"'; }
 
   app.get('/guestbook', (req, res) => {
     noCache(res);
