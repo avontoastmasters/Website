@@ -112,12 +112,12 @@ function normaliseEmailRecipients(value,fallback=[]){
   return [...new Set(source.map(item=>cleanText(String(item||''),254).toLowerCase()).filter(item=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item)))].slice(0,10);
 }
 function readAdminSettings(){
-  const defaults={sessionMinutes:45,maintenance:{enabled:false,title:'We’ll be back shortly',message:'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startAt:'',endAt:''},emailNotifications:{guestbookAdditionalRecipients:[],contactRecipients:normaliseEmailRecipients(process.env.CONTACT_TO||CLUB_NOTIFICATION_EMAIL,[CLUB_NOTIFICATION_EMAIL])}};
+  const defaults={sessionMinutes:45,maintenance:{enabled:false,title:'We’ll be back shortly',message:'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startAt:'',endAt:''},emailNotifications:{guestbookAdditionalRecipients:[],contactRecipients:normaliseEmailRecipients(process.env.CONTACT_TO||'',[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
   try{
     const v=JSON.parse(fs.readFileSync(adminSettingsFile,'utf8'));
     const m=v.maintenance&&typeof v.maintenance==='object'?v.maintenance:{};
     const e=v.emailNotifications&&typeof v.emailNotifications==='object'?v.emailNotifications:{};
-    return{...defaults,...v,sessionMinutes:[30,45,60].includes(Number(v.sessionMinutes))?Number(v.sessionMinutes):45,maintenance:{...defaults.maintenance,...m,enabled:m.enabled===true,title:cleanText(m.title,100)||defaults.maintenance.title,message:cleanMultilineText(m.message,1000)||defaults.maintenance.message,startAt:typeof m.startAt==='string'?m.startAt:'',endAt:typeof m.endAt==='string'?m.endAt:''},emailNotifications:{guestbookAdditionalRecipients:normaliseEmailRecipients(e.guestbookAdditionalRecipients,[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL),contactRecipients:normaliseEmailRecipients(e.contactRecipients,defaults.emailNotifications.contactRecipients)}};
+    return{...defaults,...v,sessionMinutes:[30,45,60].includes(Number(v.sessionMinutes))?Number(v.sessionMinutes):45,maintenance:{...defaults.maintenance,...m,enabled:m.enabled===true,title:cleanText(m.title,100)||defaults.maintenance.title,message:cleanMultilineText(m.message,1000)||defaults.maintenance.message,startAt:typeof m.startAt==='string'?m.startAt:'',endAt:typeof m.endAt==='string'?m.endAt:''},emailNotifications:{guestbookAdditionalRecipients:normaliseEmailRecipients(e.guestbookAdditionalRecipients,[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL),contactRecipients:normaliseEmailRecipients(e.contactRecipients,defaults.emailNotifications.contactRecipients).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
   }catch{return defaults}
 }
 function maintenanceStatus(){const m=readAdminSettings().maintenance,now=Date.now();if(!m.enabled)return 'disabled';if(m.startAt&&Date.parse(m.startAt)>now)return 'scheduled';if(m.endAt&&Date.parse(m.endAt)<=now)return 'ended';return 'active'}
@@ -583,7 +583,7 @@ app.post('/api/contact', async (req, res) => {
 
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
-  const recipients = readAdminSettings().emailNotifications.contactRecipients;
+  const recipients = [...new Set([CLUB_NOTIFICATION_EMAIL, ...readAdminSettings().emailNotifications.contactRecipients])];
 
   if (!smtpUser || !smtpPass) {
     console.error('Contact form unavailable: SMTP_USER or SMTP_PASS is not configured.');
@@ -1548,7 +1548,7 @@ app.post('/admin/email-settings',requireAdministrator,(req,res)=>{
   const contactInput=typeof req.body.contactRecipients==='string'?req.body.contactRecipients:'';
   try{
     const guestbookAdditionalRecipients=parseList(guestbookInput,'Guest Book notifications',false).filter(address=>address!==CLUB_NOTIFICATION_EMAIL);
-    const contactRecipients=parseList(contactInput,'Contact Form notifications',true);
+    const contactRecipients=parseList(contactInput,'Contact Form notifications',false).filter(address=>address!==CLUB_NOTIFICATION_EMAIL);
     writeAdminSettings({...old,emailNotifications:{guestbookAdditionalRecipients,contactRecipients}});
     return res.redirect(303,'/admin/email-settings?saved=1');
   }catch(error){
