@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const sanitizeHtml = require('sanitize-html');
 const helmet = require('helmet');
 const compression = require('compression');
 const nodemailer = require('nodemailer');
@@ -638,6 +639,32 @@ function writeBlogData(data) {
   const tmp = blogDataFile + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { mode: 0o640 });
   fs.renameSync(tmp, blogDataFile);
+}
+function sanitiseBlogHtml(value) {
+  const source = typeof value === 'string' ? value.slice(0, 30000) : '';
+  return sanitizeHtml(source, {
+    allowedTags: ['h1','h2','h3','h4','p','br','strong','b','em','i','u','s','strike','ul','ol','li','blockquote','a','span','div','hr','table','thead','tbody','tr','th','td','pre','code'],
+    allowedAttributes: {
+      a: ['href','name','target','rel'],
+      span: ['style'],
+      p: ['style'],
+      div: ['style'],
+      th: ['colspan','rowspan'],
+      td: ['colspan','rowspan']
+    },
+    allowedStyles: {
+      '*': {
+        'text-align': [/^(left|right|center|justify)$/],
+        'color': [/^#[0-9a-fA-F]{3,8}$/],
+        'background-color': [/^#[0-9a-fA-F]{3,8}$/]
+      }
+    },
+    allowedSchemes: ['http','https','mailto'],
+    transformTags: {
+      a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }, true)
+    },
+    disallowedTagsMode: 'discard'
+  }).trim();
 }
 function blogSlug(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
@@ -1423,8 +1450,8 @@ app.get('/admin/blog', requireAdmin, (req,res) => {
 });
 app.post('/admin/blog/save', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
-  const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=cleanMultilineText(req.body.body,12000),status=req.body.status==='published'?'published':'draft';
-  if(title.length<4||slug.length<3||body.length<30) return res.status(400).send('Add a title, a valid URL slug, and an article of at least 30 characters.');
+  const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=sanitiseBlogHtml(req.body.body),status=req.body.status==='published'?'published':'draft';
+  if(title.length<4||slug.length<3||body.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30) return res.status(400).send('Add a title, a valid URL slug, and an article of at least 30 characters.');
   if(data.posts.some(p=>p.id!==id&&p.slug===slug)) return res.status(400).send('That blog URL is already in use.');
   const old=data.posts.find(p=>p.id===id),now=new Date().toISOString();
   const post={id,title,slug,excerpt,body,status,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):''};
