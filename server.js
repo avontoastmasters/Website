@@ -1566,9 +1566,93 @@ app.get('/admin/activity', requireAdmin, (req, res) => {
 
 
 /* Blog administration. All mutations require an authenticated admin session and CSRF. */
-app.get('/admin/blog/notifications', requireAdmin, (req,res) => {
-  const pending=readBlogData().comments.filter(comment=>comment.status==='pending').length;
-  res.set('Cache-Control','no-store').json({pending});
+const adminNotificationsFile = path.join(__dirname, 'data', 'admin-notifications.json');
+function readAdminNotifications() {
+  try {
+    const value = JSON.parse(fs.readFileSync(adminNotificationsFile, 'utf8'));
+    if (value && typeof value === 'object' && value.users && typeof value.users === 'object') return value;
+  } catch {}
+  const value = { startedAt: new Date().toISOString(), users: {} };
+  writeAdminNotifications(value);
+  return value;
+}
+function writeAdminNotifications(value) {
+  fs.mkdirSync(path.dirname(adminNotificationsFile), { recursive: true, mode: 0o750 });
+  const temporary = adminNotificationsFile + '.tmp';
+  fs.writeFileSync(temporary, JSON.stringify(value, null, 2) + '\\n', { mode: 0o600 });
+  fs.renameSync(temporary, adminNotificationsFile);
+  try { fs.chmodSync(adminNotificationsFile, 0o600); } catch {}
+}
+function collectAdminNotifications(session, startedAt) {
+  const items = [];
+  const since = Date.parse(startedAt) || 0;
+  if (session.role === 'administrator') {
+    try {
+      const guestbook = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'guestbook.json'), 'utf8'));
+      if (Array.isArray(guestbook)) guestbook.forEach(entry => {
+        const createdAt = entry.submittedAt || '';
+        if (!entry.id || !createdAt || Date.parse(createdAt) < since) return;
+        items.push({
+          id: 'guestbook:' + entry.id,
+          type: 'guestbook',
+          title: 'New Guest Book entry',
+          summary: [entry.firstName, entry.lastName].filter(Boolean).join(' ') || 'A visitor submitted the Guest Book',
+          createdAt,
+          href: '/admin/guestbook/' + encodeURIComponent(entry.id)
+        });
+      });
+    } catch {}
+  }
+  const blog = readBlogData();
+  blog.comments.filter(comment => comment.status === 'pending').forEach(comment => {
+    const createdAt = comment.createdAt || '';
+    if (!comment.id || !createdAt || Date.parse(createdAt) < since) return;
+    const post = blog.posts.find(item => item.id === comment.postId);
+    items.push({
+      id: 'blog-comment:' + comment.id,
+      type: 'blog-comment',
+      title: 'New blog comment',
+      summary: (comment.name || 'A visitor') + ' commented on “' + (post ? post.title : 'a blog article') + '”',
+      createdAt,
+      href: '/admin/blog#comments'
+    });
+  });
+  return items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 100);
+}
+function notificationUserState(store, userId) {
+  if (!store.users[userId] || typeof store.users[userId] !== 'object') store.users[userId] = { read: [], cleared: [] };
+  const state = store.users[userId];
+  state.read = Array.isArray(state.read) ? state.read : [];
+  state.cleared = Array.isArray(state.cleared) ? state.cleared : [];
+  return state;
+}
+app.get('/admin/notifications', requireAdmin, (req, res) => {
+  const store = readAdminNotifications();
+  const state = notificationUserState(store, req.adminSession.userId);
+  const all = collectAdminNotifications(req.adminSession, store.startedAt);
+  const items = all.filter(item => !state.cleared.includes(item.id)).map(item => ({ ...item, read: state.read.includes(item.id) }));
+  writeAdminNotifications(store);
+  res.set('Cache-Control', 'no-store').json({ items, unread: items.filter(item => !item.read).length });
+});
+app.post('/admin/notifications', requireAdmin, (req, res) => {
+  if (!validCsrf(req, res)) return;
+  const action = cleanText(req.body.action, 20);
+  const store = readAdminNotifications();
+  const state = notificationUserState(store, req.adminSession.userId);
+  const current = collectAdminNotifications(req.adminSession, store.startedAt);
+  if (action === 'read') {
+    const id = cleanText(req.body.id, 180);
+    if (!current.some(item => item.id === id)) return res.status(404).json({ error: 'Notification not found.' });
+    if (!state.read.includes(id)) state.read.push(id);
+  } else if (action === 'clear') {
+    current.forEach(item => { if (!state.cleared.includes(item.id)) state.cleared.push(item.id); });
+  } else {
+    return res.status(400).json({ error: 'Invalid notification action.' });
+  }
+  state.read = state.read.slice(-1000);
+  state.cleared = state.cleared.slice(-1000);
+  writeAdminNotifications(store);
+  res.set('Cache-Control', 'no-store').json({ ok: true });
 });
 app.get('/admin/blog', requireAdmin, (req,res) => {
   const data=readBlogData();
