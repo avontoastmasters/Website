@@ -55,7 +55,7 @@ module.exports = function registerGuestbook(app, deps) {
     const interests = Array.isArray(req.body.interests) ? req.body.interests.map(v => cleanText(v, 80)).filter(Boolean).slice(0, 8) : [cleanText(req.body.interests, 80)].filter(Boolean);
     const joining = cleanText(req.body.joining, 10);
     const comments = cleanText(req.body.comments, 1000);
-    if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{4}-\d{2}-\d{2}$/.test(meetingDate) || !['yes','no'].includes(firstVisit) || !['yes','no','maybe'].includes(joining) || req.body.privacyConsent !== 'on') {
+    if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!/^\d{4}-\d{2}-\d{2}$/.test(meetingDate) || Number.isNaN(Date.parse(meetingDate + 'T00:00:00Z')) || new Date(meetingDate + 'T00:00:00Z').toISOString().slice(0,10) !== meetingDate) || !['yes','no'].includes(firstVisit) || !['yes','no','maybe'].includes(joining) || req.body.privacyConsent !== 'on') {
       return fail('Please complete the required fields and agree to the privacy notice.');
     }
     if (!await verifyTurnstile(req.body['cf-turnstile-response'], ip, 'guestbook')) return fail('Please complete the security check and try again.', 400);
