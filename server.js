@@ -725,6 +725,7 @@ app.get('/blog/:slug', (req,res,next) => {
   const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && p.status==='published');
   if (!post) return next();
   const comments=data.comments.filter(c=>c.postId===post.id && c.status==='approved').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+  post.body=sanitiseBlogHtml(post.body);
   res.render('blog/post',{post,comments,blogDate,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
 });
 app.post('/blog/:slug/comments', (req,res) => {
