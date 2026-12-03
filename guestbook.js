@@ -70,6 +70,9 @@ module.exports = function registerGuestbook(app, deps) {
     const lastName = cleanText(req.body.lastName, 60);
     const email = cleanText(req.body.email, 254).toLowerCase();
     const phone = cleanText(req.body.phone, 40);
+    if (phone && !/^[0-9]+$/.test(phone)) {
+      return fail('Please enter numbers only in the phone number field. Do not use letters, spaces or symbols.');
+    }
     const suburb = cleanText(req.body.suburb, 100);
     const firstVisit = cleanText(req.body.firstVisit, 10);
     const heardAbout = cleanText(req.body.heardAbout, 100);
