@@ -14,16 +14,78 @@
     <% } %>
     <a href="/admin/account">My account</a>
   </nav>
-  <a href="/admin/blog#comments" class="admin-comment-bell" id="admin-comment-bell" aria-label="Blog comments awaiting approval" title="Blog comments awaiting approval">🔔 <span id="admin-comment-count" aria-live="polite">0</span></a>
+  <div class="admin-notification-wrap" id="admin-notification-wrap">
+    <button type="button" class="admin-notification-bell" id="admin-notification-bell" aria-expanded="false" aria-controls="admin-notification-panel" aria-label="Notifications">
+      <span aria-hidden="true">🔔</span><span class="admin-notification-count" id="admin-notification-count">0</span>
+    </button>
+    <section class="admin-notification-panel" id="admin-notification-panel" aria-label="Notifications" hidden>
+      <div class="admin-notification-heading"><div><strong>Notifications</strong><small id="admin-notification-summary">Your latest updates</small></div><button type="button" id="admin-notification-clear" class="admin-notification-clear">Clear notifications</button></div>
+      <div class="admin-notification-list" id="admin-notification-list" aria-live="polite"><p class="admin-notification-empty">Loading notifications…</p></div>
+    </section>
+  </div>
   <div class="admin-topbar__right"><span class="admin-user">Signed in as <strong><%= username %></strong></span><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="<%= csrf %>"><button class="admin-logout" type="submit">Log out</button></form></div>
 </header>
 
 <style>
-.admin-comment-bell{display:inline-flex;align-items:center;gap:5px;margin:0 12px;padding:7px 10px;border:1px solid #d5e0e4;border-radius:7px;color:#004165;text-decoration:none;font-weight:700;background:#fff}
-#admin-comment-count{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;padding:0 5px;border-radius:20px;background:#e8eef0;color:#004165;font-size:12px}
-.admin-comment-bell.has-pending #admin-comment-count{background:#b42318;color:#fff}
-@media(max-width:700px){.admin-comment-bell{margin:8px 0}}
+.admin-notification-wrap{position:relative;display:flex;align-items:center;margin:0 10px}
+.admin-notification-bell{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 11px;border:1px solid #d5e0e4;border-radius:8px;background:#fff;color:#004165;font-size:1rem;font-weight:700;cursor:pointer}
+.admin-notification-bell:hover,.admin-notification-bell[aria-expanded=true]{background:#f3f6f6;border-color:#9aadb5}
+.admin-notification-count{display:inline-flex;min-width:21px;height:21px;align-items:center;justify-content:center;padding:0 5px;border-radius:20px;background:#e8eef0;color:#004165;font-size:12px}
+.admin-notification-bell.has-unread .admin-notification-count{background:#b42318;color:#fff}
+.admin-notification-panel{position:absolute;z-index:1000;top:calc(100% + 10px);right:0;width:min(390px,calc(100vw - 28px));max-height:min(560px,calc(100vh - 120px));overflow:auto;background:#fff;border:1px solid #d5e0e4;border-radius:12px;box-shadow:0 18px 50px #152a3630;color:#152a36}
+.admin-notification-panel[hidden]{display:none}
+.admin-notification-heading{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 16px;background:#fff;border-bottom:1px solid #e4eaec}
+.admin-notification-heading>div{display:grid;gap:2px}.admin-notification-heading strong{color:#004165;font-size:1rem}.admin-notification-heading small{color:#647780}
+.admin-notification-clear{border:0;background:transparent;color:#772432;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.admin-notification-list{padding:6px}
+.admin-notification-item{display:block;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1f2;background:#fff;text-align:left;color:#152a36;text-decoration:none;cursor:pointer}
+.admin-notification-item:hover{background:#f3f6f6}
+.admin-notification-item.is-unread{background:#f3f8fa;border-left:3px solid #004165}
+.admin-notification-item strong{display:block;color:#004165;font-size:.92rem}.admin-notification-item span{display:block;margin-top:3px;font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}.admin-notification-item small{display:block;margin-top:5px;color:#647780;font-size:.76rem}
+.admin-notification-empty{padding:22px 14px;margin:0;text-align:center;color:#647780}
+@media(max-width:700px){.admin-notification-wrap{margin:6px 0}.admin-notification-panel{position:fixed;top:105px;right:12px;left:12px;width:auto;max-height:calc(100vh - 125px)}}
 </style>
 <script>
-(()=>{const bell=document.getElementById('admin-comment-bell'),badge=document.getElementById('admin-comment-count');if(!bell||!badge)return;const refresh=async()=>{try{const response=await fetch('/admin/blog/notifications',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const data=await response.json();const count=Number(data.pending)||0;badge.textContent=count>99?'99+':String(count);bell.classList.toggle('has-pending',count>0);bell.setAttribute('aria-label',count+' blog comments awaiting approval');bell.title=count+' blog comments awaiting approval';}catch{}};refresh();setInterval(refresh,30000);})();
+(()=> {
+ const wrap=document.getElementById('admin-notification-wrap');
+ const bell=document.getElementById('admin-notification-bell');
+ const panel=document.getElementById('admin-notification-panel');
+ const list=document.getElementById('admin-notification-list');
+ const badge=document.getElementById('admin-notification-count');
+ const clearButton=document.getElementById('admin-notification-clear');
+ if(!wrap||!bell||!panel||!list||!badge)return;
+ const csrf=document.querySelector('[name="csrf"]')?.value||'';
+ const dateLabel=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('en-NZ',{dateStyle:'medium',timeStyle:'short'}).format(date);};
+ async function request(action,id){
+  const response=await fetch('/admin/notifications',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf,action,id})});
+  if(!response.ok)throw new Error('Could not update notifications.');
+ }
+ async function refresh(){
+  try{
+   const response=await fetch('/admin/notifications',{credentials:'same-origin',cache:'no-store'});
+   if(!response.ok)return;
+   const data=await response.json(),items=Array.isArray(data.items)?data.items:[];
+   const unread=Number(data.unread)||0;
+   badge.textContent=unread>99?'99+':String(unread);
+   bell.classList.toggle('has-unread',unread>0);
+   bell.setAttribute('aria-label',unread+' unread notifications');
+   list.replaceChildren();
+   if(!items.length){const empty=document.createElement('p');empty.className='admin-notification-empty';empty.textContent='No notifications. You’re all caught up!';list.append(empty);return;}
+   items.forEach(item=>{
+    const link=document.createElement('a');link.className='admin-notification-item'+(item.read?'':' is-unread');link.href=item.href;
+    const title=document.createElement('strong');title.textContent=item.title||'Notification';
+    const summary=document.createElement('span');summary.textContent=item.summary||'There is a new update.';
+    const when=document.createElement('small');when.textContent=dateLabel(item.createdAt);
+    link.append(title,summary,when);
+    link.addEventListener('click',async event=>{event.preventDefault();try{await request('read',item.id);}catch{}window.location.assign(item.href);});
+    list.append(link);
+   });
+  }catch{}
+ }
+ bell.addEventListener('click',()=>{const open=bell.getAttribute('aria-expanded')==='true';bell.setAttribute('aria-expanded',String(!open));panel.hidden=open;if(!open)refresh();});
+ clearButton?.addEventListener('click',async()=>{try{await request('clear');await refresh();}catch{}});
+ document.addEventListener('click',event=>{if(!wrap.contains(event.target)){panel.hidden=true;bell.setAttribute('aria-expanded','false');}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'){panel.hidden=true;bell.setAttribute('aria-expanded','false');bell.focus();}});
+ refresh();setInterval(refresh,30000);
+})();
 </script>
