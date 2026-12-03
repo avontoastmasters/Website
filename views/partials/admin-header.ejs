@@ -13,5 +13,16 @@
     <% } %>
     <a href="/admin/account">My account</a>
   </nav>
+  <a href="/admin/blog#comments" class="admin-comment-bell" id="admin-comment-bell" aria-label="Blog comments awaiting approval" title="Blog comments awaiting approval">🔔 <span id="admin-comment-count" aria-live="polite">0</span></a>
   <div class="admin-topbar__right"><span class="admin-user">Signed in as <strong><%= username %></strong></span><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="<%= csrf %>"><button class="admin-logout" type="submit">Log out</button></form></div>
 </header>
+
+<style>
+.admin-comment-bell{display:inline-flex;align-items:center;gap:5px;margin:0 12px;padding:7px 10px;border:1px solid #d5e0e4;border-radius:7px;color:#004165;text-decoration:none;font-weight:700;background:#fff}
+#admin-comment-count{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;padding:0 5px;border-radius:20px;background:#e8eef0;color:#004165;font-size:12px}
+.admin-comment-bell.has-pending #admin-comment-count{background:#b42318;color:#fff}
+@media(max-width:700px){.admin-comment-bell{margin:8px 0}}
+</style>
+<script>
+(()=>{const bell=document.getElementById('admin-comment-bell'),badge=document.getElementById('admin-comment-count');if(!bell||!badge)return;const refresh=async()=>{try{const response=await fetch('/admin/blog/notifications',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const data=await response.json();const count=Number(data.pending)||0;badge.textContent=count>99?'99+':String(count);bell.classList.toggle('has-pending',count>0);bell.setAttribute('aria-label',count+' blog comments awaiting approval');bell.title=count+' blog comments awaiting approval';}catch{}};refresh();setInterval(refresh,30000);})();
+</script>
