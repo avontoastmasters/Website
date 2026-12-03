@@ -33,13 +33,16 @@
     <h1>Email notification settings</h1>
     <p class="admin-muted">Choose which inboxes receive new Guest Book registrations and messages sent through the website contact form. Changes are saved on the server and take effect immediately.</p>
   </div>
+  <div class="email-settings-card" role="note" style="border-left:4px solid #004165">
+    <p style="margin:0">Guest Book and Contact Form notifications are always sent to the club's main inbox. That email address is fixed and cannot be removed. You can add or remove extras as required.</p>
+  </div>
   <% if(saved){ %><div class="email-settings-success" role="status"><strong>Settings saved.</strong> Your notification recipients have been updated.</div><% } %>
   <% if(error){ %><div class="email-settings-error" role="alert"><strong>Could not save settings:</strong> <%= error %></div><% } %>
   <form method="post" action="/admin/email-settings">
     <input type="hidden" name="csrf" value="<%= csrf %>">
     <section class="email-settings-card">
       <h2>Guest Book notifications</h2>
-      <p>When someone submits the Guest Book form, the notification is always sent to the club's main inbox. That address is fixed and cannot be removed. You can add or remove extra recipients below.</p>
+      <p>You can add or remove extra recipients below.</p>
       <div class="email-locked"><span>hello@toastmasters.net.nz</span><small>Required · cannot be changed</small></div>
       <label for="guestbookAdditionalRecipients">Additional email addresses</label>
       <textarea id="guestbookAdditionalRecipients" name="guestbookAdditionalRecipients" placeholder="committee@example.com&#10;membership@example.com"><%= guestbookInput %></textarea>
@@ -47,10 +50,11 @@
     </section>
     <section class="email-settings-card">
       <h2>Contact Form notifications</h2>
-      <p>Messages submitted through the website's Contact / Visit Us form will be sent to the addresses listed here. You can change or remove these addresses at any time.</p>
-      <label for="contactRecipients">Notification email addresses</label>
-      <textarea id="contactRecipients" name="contactRecipients" required placeholder="hello@toastmasters.net.nz"><%= contactInput %></textarea>
-      <small class="email-settings-help">Enter one email address per line, or separate addresses with commas. At least one valid address is required. You can add up to 10 addresses.</small>
+      <p>You can add or remove extra recipients below.</p>
+      <div class="email-locked"><span>hello@toastmasters.net.nz</span><small>Required · cannot be changed</small></div>
+      <label for="contactRecipients">Additional email addresses</label>
+      <textarea id="contactRecipients" name="contactRecipients" placeholder="committee@example.com&#10;membership@example.com"><%= contactInput %></textarea>
+      <small class="email-settings-help">Enter one email address per line. You can add up to 10 additional addresses. Leave this empty to send only to the required club inbox.</small>
     </section>
     <div class="email-settings-actions">
       <button class="email-settings-save" type="submit">Save email settings</button>
