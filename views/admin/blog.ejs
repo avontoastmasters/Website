@@ -43,7 +43,7 @@
 <select id="blog-format" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>
 <button type="button" data-format="bold"><b>B</b></button><button type="button" data-format="italic"><i>I</i></button><button type="button" data-format="underline"><u>U</u></button><button type="button" data-format="strike"><s>S</s></button>
 <select id="blog-font" aria-label="Font"><option value="">Default font</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Tahoma">Tahoma</option><option value="Verdana">Verdana</option></select><select id="blog-size" aria-label="Font size"><option value="">Normal size</option><option value="small">Small</option><option value="large">Large</option><option value="huge">Extra large</option></select>
-<button type="button" id="blog-link">Link</button><button type="button" id="blog-image">Image URL</button><button type="button" id="blog-table">Insert table</button><button type="button" id="blog-video">Video link</button><button type="button" id="blog-colour">Text colour</button><input type="color" id="blog-colour-picker" value="#004165" aria-label="Choose text colour" style="width:38px;height:36px;padding:2px">
+<button type="button" id="blog-link">Link</button><button type="button" id="blog-image">Image URL</button><button type="button" id="blog-image-upload">Upload image</button><input type="file" id="blog-image-file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden><select id="blog-image-width" aria-label="Selected image width"><option value="100%">Image 100%</option><option value="75%">Image 75%</option><option value="50%">Image 50%</option><option value="25%">Image 25%</option></select><button type="button" id="blog-table">Insert table</button><button type="button" id="blog-video">Video link</button><button type="button" id="blog-colour">Text colour</button><input type="color" id="blog-colour-picker" value="#004165" aria-label="Choose text colour" style="width:38px;height:36px;padding:2px">
 <button type="button" id="blog-highlight">Highlight</button><input type="color" id="blog-highlight-picker" value="#f2df74" aria-label="Choose highlight colour" style="width:38px;height:36px;padding:2px">
 <button type="button" data-align="left">Left</button><button type="button" data-align="center">Centre</button><button type="button" data-align="right">Right</button><button type="button" data-align="justify">Justify</button><button type="button" id="blog-indent">Indent</button><button type="button" id="blog-clear">Clear formatting</button>
 <button type="button" data-list="ordered">1. List</button><button type="button" data-list="bullet">• List</button><button type="button" data-format="blockquote">Quote</button>
@@ -97,7 +97,7 @@
      previewMode=true;
    }else{
      preview.style.display='none';
-     if(sourceMode){source.style.display='block';}else{editorEl.parentElement.style.display='block';}
+     if(bbcodeMode){bbcode.style.display='block';}else if(sourceMode){source.style.display='block';}else{editorEl.parentElement.style.display='block';}
      previewToggle.textContent='Preview';
      previewMode=false;
    }
@@ -108,7 +108,7 @@
  document.getElementById('blog-preview-desktop').addEventListener('click',()=>{preview.className='blog-preview-desktop';preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;preview.style.display='block';});
  const draftKey='avon-blog-draft:'+ (form.querySelector('input[name="id"]').value||'new');
  const savedDraft=localStorage.getItem(draftKey);
- if(savedDraft&&!initial&&confirm('A locally saved draft was found. Restore it?'))quill.clipboard.dangerouslyPasteHTML(savedDraft);
+ if(savedDraft&&confirm('A locally saved draft was found. Restore it?'))quill.clipboard.dangerouslyPasteHTML(savedDraft);
  let draftTimer;quill.on('text-change',()=>{count();clearTimeout(draftTimer);draftTimer=setTimeout(()=>{localStorage.setItem(draftKey,quill.root.innerHTML);document.getElementById('blog-draft-status').textContent='Draft saved in this browser.';},700);});
  source.addEventListener('input',count);bbcode.addEventListener('input',count);
  form.addEventListener('submit',e=>{body.value=bbcodeMode?bbToHtml(bbcode.value):(sourceMode?source.value:quill.root.innerHTML);if(body.value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30){e.preventDefault();alert('Please add at least 30 characters of article content.');}});
