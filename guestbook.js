@@ -22,7 +22,10 @@ module.exports = function registerGuestbook(app, deps) {
     res.set({ 'Cache-Control': 'no-store, no-cache, must-revalidate, private', Pragma: 'no-cache', 'X-Robots-Tag': 'noindex, nofollow' });
   }
   function nzDate(value) {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-NZ', {
+      timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(value).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+    return parts.year + '-' + parts.month + '-' + parts.day;
   }
   function nzDisplayDate(value) {
     return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: '2-digit', month: '2-digit', year: 'numeric' }).format(value);
@@ -39,7 +42,9 @@ module.exports = function registerGuestbook(app, deps) {
   }
   function displayMeetingDate(value) {
     const [year, month, day] = String(value).split('-').map(Number);
-    return nzDisplayDate(new Date(Date.UTC(year, month - 1, day, 12)));
+    return new Intl.DateTimeFormat('en-NZ', {
+      timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric'
+    }).format(new Date(Date.UTC(year, month - 1, day, 12)));
   }
   function csvCell(value) { let text = String(value == null ? '' : value); if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text; return '"' + text.replace(/"/g, '""') + '"'; }
 
@@ -65,18 +70,21 @@ module.exports = function registerGuestbook(app, deps) {
     const lastName = cleanText(req.body.lastName, 60);
     const email = cleanText(req.body.email, 254).toLowerCase();
     const phone = cleanText(req.body.phone, 40);
-    const meetingDate = cleanText(req.body.meetingDate, 10);
     const suburb = cleanText(req.body.suburb, 100);
     const firstVisit = cleanText(req.body.firstVisit, 10);
     const heardAbout = cleanText(req.body.heardAbout, 100);
     const interests = Array.isArray(req.body.interests) ? req.body.interests.map(v => cleanText(v, 80)).filter(Boolean).slice(0, 8) : [cleanText(req.body.interests, 80)].filter(Boolean);
     const joining = cleanText(req.body.joining, 10);
     const comments = cleanText(req.body.comments, 1000);
-    if (!firstName || !lastName || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!/^\d{4}-\d{2}-\d{2}$/.test(meetingDate) || Number.isNaN(Date.parse(meetingDate + 'T00:00:00Z')) || new Date(meetingDate + 'T00:00:00Z').toISOString().slice(0,10) !== meetingDate) || !['yes','no'].includes(firstVisit) || !['yes','no','maybe'].includes(joining) || req.body.privacyConsent !== 'on') {
+    if (!firstName || !lastName || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !['yes','no'].includes(firstVisit) || !['yes','no','maybe'].includes(joining) || req.body.privacyConsent !== 'on') {
       return fail('Please complete the required fields and agree to the privacy notice.');
     }
     if (!await verifyTurnstile(req.body['cf-turnstile-response'], ip, 'guestbook')) return fail('Please complete the security check and try again.', 400);
-    const entry = { id: crypto.randomUUID(), firstName, lastName, email, phone, meetingDate, suburb, firstVisit, heardAbout, interests, joining, comments, privacyConsent: true, submittedAt: new Date().toISOString() };
+    const submittedAt = new Date().toISOString();
+    // The visit/meeting date is recorded from the actual submission time in New Zealand,
+    // rather than trusting a browser-provided date field that can be affected by timezone offsets.
+    const meetingDate = nzDate(new Date(submittedAt));
+    const entry = { id: crypto.randomUUID(), firstName, lastName, email, phone, meetingDate, suburb, firstVisit, heardAbout, interests, joining, comments, privacyConsent: true, submittedAt };
     const rows = read();
     rows.unshift(entry);
     write(rows);
