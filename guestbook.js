@@ -27,6 +27,10 @@ module.exports = function registerGuestbook(app, deps) {
   function nzDisplayDate(value) {
     return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: '2-digit', month: '2-digit', year: 'numeric' }).format(value);
   }
+  function nzDateTime(value) {
+    const date = new Date(value);
+    return { date: nzDisplayDate(date), time: nzTime(date) };
+  }
   function nzTime(value) {
     return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', hour: 'numeric', minute: '2-digit', hour12: true }).format(value).replace(/\s/g, '').toLowerCase();
   }
@@ -169,6 +173,32 @@ module.exports = function registerGuestbook(app, deps) {
       return matchesDate && matchesText;
     });
     res.render('admin/guestbook', { username: req.adminSession.username, role: req.adminSession.role, csrf: req.adminSession.csrf, rows, total: all.length, from, to, q });
+  });
+
+  app.get('/admin/guestbook/:id', requireAdministrator, (req, res) => {
+    noCache(res);
+    const entry = read().find(x => x.id === req.params.id);
+    if (!entry) return res.status(404).render('404');
+    const submitted = nzDateTime(entry.submittedAt);
+    const meetingDateFormatted = entry.meetingDate ? displayMeetingDate(entry.meetingDate) : '';
+    const details = [
+      { label: 'First name', value: entry.firstName },
+      { label: 'Last name', value: entry.lastName },
+      { label: 'Email address', value: entry.email, type: 'email' },
+      { label: 'Phone number', value: entry.phone, type: 'phone' },
+      { label: 'Meeting date', value: meetingDateFormatted },
+      { label: 'First visit', value: entry.firstVisit ? (entry.firstVisit === 'yes' ? 'Yes' : 'No') : '' },
+      { label: 'Suburb / area', value: entry.suburb },
+      { label: 'How they heard about us', value: entry.heardAbout },
+      { label: 'Interests', value: Array.isArray(entry.interests) ? entry.interests.join(', ') : entry.interests },
+      { label: 'Interested in joining', value: entry.joining ? (entry.joining === 'yes' ? 'Yes' : entry.joining === 'maybe' ? 'Would like to learn more' : 'No') : '' },
+      { label: 'Comments', value: entry.comments },
+      { label: 'Privacy consent', value: entry.privacyConsent ? 'Agreed' : '' }
+    ].map(item => ({ ...item, value: item.value == null || String(item.value).trim() === '' ? 'Not provided' : item.value, missing: item.value == null || String(item.value).trim() === '' }));
+    res.render('admin/guestbook-entry', {
+      username: req.adminSession.username, role: req.adminSession.role, csrf: req.adminSession.csrf,
+      entry, details, submittedDate: submitted.date, submittedTime: submitted.time
+    });
   });
 
   app.get('/admin/guestbook/export.csv', requireAdministrator, (req, res) => {
