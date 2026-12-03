@@ -65,7 +65,7 @@
  const count=()=>{const words=(sourceMode?source.value:quill.getText()).trim().split(/\s+/).filter(Boolean).length;document.getElementById('blog-word-count').textContent=words+' words';};
  const htmlEscape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  const bbcode=s=>{let h=htmlEscape(s);
- h=h.replace(/\[\/(b|i|u|s|strike)\]/gi,'</$1>').replace(/\[(b|i|u|s|strike)\]/gi,(_,t)=>'<'+(t.toLowerCase()==='strike'?'s':t.toLowerCase())+'>');
+ h=h.replace(/\[\/(b|i|u|s|strike)\]/gi,(_,t)=>'</'+(t.toLowerCase()==='strike'?'s':t.toLowerCase())+'>').replace(/\[(b|i|u|s|strike)\]/gi,(_,t)=>'<'+(t.toLowerCase()==='strike'?'s':t.toLowerCase())+'>');
  h=h.replace(/\[\/(?:left|center|right)\]/gi,'</p>').replace(/\[(left|center|right)\]/gi,(_,a)=>'<p style="text-align:'+a.toLowerCase()+'">');
  h=h.replace(/\[url=(https?:\/\/[^\]\s]+)\]([\s\S]*?)\[\/url\]/gi,'<a href="$1">$2</a>').replace(/\[url\]([\s\S]*?)\[\/url\]/gi,'<a href="$1">$1</a>');
  h=h.replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi,'<blockquote>$1</blockquote>').replace(/\[h([1-3])\]([\s\S]*?)\[\/h\1\]/gi,'<h$1>$2</h$1>');
@@ -76,7 +76,7 @@
  document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>quill.format('list',quill.getFormat().list===b.dataset.list?false:b.dataset.list)));
  document.getElementById('blog-format').addEventListener('change',e=>quill.format('header',e.target.value==='p'?false:Number(e.target.value.slice(1))));
  document.getElementById('blog-link').addEventListener('click',()=>{const url=prompt('Enter the full link (https://…)');if(url&&/^https?:\/\//i.test(url))quill.format('link',url);});
- document.getElementById('blog-colour-picker').addEventListener('input',e=>quill.format('color',e.target.value));
+ document.getElementById('blog-colour').addEventListener('click',()=>document.getElementById('blog-colour-picker').click());\n document.getElementById('blog-highlight').addEventListener('click',()=>document.getElementById('blog-highlight-picker').click());\n document.getElementById('blog-colour-picker').addEventListener('input',e=>quill.format('color',e.target.value));
  document.getElementById('blog-highlight-picker').addEventListener('input',e=>quill.format('background',e.target.value));
  document.getElementById('blog-undo').addEventListener('click',()=>quill.history.undo());document.getElementById('blog-redo').addEventListener('click',()=>quill.history.redo());
  document.getElementById('blog-source-toggle').addEventListener('click',e=>{if(!sourceMode){source.value=quill.root.innerHTML;editorEl.parentElement.style.display='none';source.style.display='block';e.target.textContent='Visual editor';sourceMode=true;}else{quill.setText('');quill.clipboard.dangerouslyPasteHTML(source.value);source.style.display='none';editorEl.parentElement.style.display='block';e.target.textContent='HTML source';sourceMode=false;}count();});
