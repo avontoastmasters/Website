@@ -28,7 +28,7 @@ module.exports = function registerGuestbook(app, deps) {
 
   app.get('/guestbook', (req, res) => {
     noCache(res);
-    res.render('guestbook', { siteKey: process.env.TURNSTILE_SITE_KEY || '', today: nzDate(new Date()), success: req.query.sent === '1', error: '' });
+    res.render('guestbook', { siteKey: process.env.TURNSTILE_SITE_KEY || '0x4AAAAAAGOdEcQMTT3VMD9-', today: nzDate(new Date()), success: req.query.sent === '1', error: '' });
   });
 
   app.post('/guestbook', async (req, res) => {
@@ -102,6 +102,18 @@ module.exports = function registerGuestbook(app, deps) {
     }
     attempts.delete(ip);
     res.redirect(303, '/guestbook?sent=1');
+  });
+
+  app.get('/admin/guestbook/qr.png', requireAdministrator, async (req, res) => {
+    noCache(res);
+    try {
+      const QRCode = require('qrcode');
+      const png = await QRCode.toBuffer('https://toastmasters.net.nz/guestbook', { type: 'png', errorCorrectionLevel: 'H', margin: 2, width: 720, color: { dark: '#004165', light: '#FFFFFF' } });
+      res.type('png').send(png);
+    } catch (error) {
+      console.error('Guest book QR generation failed:', error.message);
+      res.status(500).type('text/plain').send('Unable to generate the guest book QR code.');
+    }
   });
 
   app.get('/admin/guestbook', requireAdministrator, (req, res) => {
