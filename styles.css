@@ -802,3 +802,9 @@ button,input,select,textarea{font-family:"Source Sans 3","Arial",sans-serif}
 .maintenance-preview-banner__inner>a{display:inline-flex;align-items:center;gap:7px;color:#004165;font-weight:800;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .maintenance-preview-banner__inner>a:hover{color:#772432}
 @media(max-width:600px){.maintenance-preview-banner{padding:11px 17px}.maintenance-preview-banner__inner{align-items:flex-start;gap:10px;flex-wrap:wrap}.maintenance-preview-banner__inner>div{min-width:calc(100% - 45px)}.maintenance-preview-banner__inner>a{margin-left:38px}}
+
+
+/* Keep the maintenance notice above the club announcement when both are visible. */
+.site-banner-stack{display:flex;flex-direction:column;align-items:stretch}
+.site-banner-stack>.maintenance-preview-banner{order:0}
+.site-banner-stack>.site-announcement{order:1}
