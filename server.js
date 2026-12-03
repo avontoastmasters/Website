@@ -108,8 +108,8 @@ function readAdminUsers(){try{const v=JSON.parse(fs.readFileSync(adminUsersFile,
 function writeAdminUsers(users){fs.mkdirSync(path.dirname(adminUsersFile),{recursive:true,mode:0o750});const t=adminUsersFile+'.tmp';fs.writeFileSync(t,JSON.stringify(users,null,2)+'\n',{mode:0o600});fs.renameSync(t,adminUsersFile)}
 const CLUB_NOTIFICATION_EMAIL='hello@toastmasters.net.nz';
 function normaliseEmailRecipients(value,fallback=[]){
-  const source=Array.isArray(value)?value:(typeof value==='string'?value.split(/[\\r\\n,;]+/):fallback);
-  return [...new Set(source.map(item=>cleanText(String(item||''),254).toLowerCase()).filter(item=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(item)))].slice(0,10);
+  const source=Array.isArray(value)?value:(typeof value==='string'?value.split(/[\r\n,;]+/):fallback);
+  return [...new Set(source.map(item=>cleanText(String(item||''),254).toLowerCase()).filter(item=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item)))].slice(0,10);
 }
 function readAdminSettings(){
   const defaults={sessionMinutes:45,maintenance:{enabled:false,title:'We’ll be back shortly',message:'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startAt:'',endAt:''},emailNotifications:{guestbookAdditionalRecipients:[],contactRecipients:normaliseEmailRecipients(process.env.CONTACT_TO||CLUB_NOTIFICATION_EMAIL,[CLUB_NOTIFICATION_EMAIL])}};
@@ -1506,15 +1506,15 @@ app.post('/admin/users/create',requireAdministrator,async(req,res)=>{if(!validCs
 app.post('/admin/users/update',requireAdministrator,(req,res)=>{if(!validCsrf(req,res))return;const users=readAdminUsers(),u=users.find(x=>x.id===req.body.id);if(!u)return res.status(404).send('Account not found.');if(String(u.username||'').toLowerCase()==='webmaster')return res.status(403).send('The protected webmaster account cannot be changed here.');const role=req.body.role==='administrator'?'administrator':'editor',enabled=req.body.enabled==='on';if(u.id===req.adminSession.userId&&(!enabled||role!=='administrator'))return res.status(400).send('You cannot disable or demote your own administrator account.');if(u.role==='administrator'&&u.enabled&&(!enabled||role!=='administrator')&&users.filter(x=>x.role==='administrator'&&x.enabled).length<=1)return res.status(400).send('The last active administrator cannot be disabled or demoted.');u.role=role;u.enabled=enabled;u.sessionVersion=Number(u.sessionVersion||1)+1;u.updatedAt=new Date().toISOString();writeAdminUsers(users);res.redirect(303,'/admin/users?saved=1')});
 app.post('/admin/users/password',requireAdministrator,async(req,res)=>{if(!validCsrf(req,res))return;const users=readAdminUsers(),u=users.find(x=>x.id===req.body.id),pw=typeof req.body.newPassword==='string'?req.body.newPassword:'';if(!u)return res.status(404).send('Account not found.');if(String(u.username||'').toLowerCase()==='webmaster')return res.status(403).send('The protected webmaster account password cannot be reset by another administrator.');if(pw.length<12)return res.status(400).send('Passwords must be at least 12 characters long.');u.passwordHash=await hashAdminPassword(pw);u.sessionVersion=Number(u.sessionVersion||1)+1;u.updatedAt=new Date().toISOString();writeAdminUsers(users);res.redirect(303,'/admin/users?saved=1')});
 app.post('/admin/users/delete',requireAdministrator,(req,res)=>{if(!validCsrf(req,res))return;const users=readAdminUsers(),u=users.find(x=>x.id===req.body.id);if(!u)return res.status(404).send('Account not found.');if(String(u.username||'').toLowerCase()==='webmaster')return res.status(403).send('The protected webmaster account cannot be removed.');if(u.id===req.adminSession.userId)return res.status(400).send('You cannot remove your own account.');if(u.role==='administrator'&&u.enabled&&users.filter(x=>x.role==='administrator'&&x.enabled).length<=1)return res.status(400).send('The last active administrator cannot be removed.');writeAdminUsers(users.filter(x=>x.id!==u.id));res.redirect(303,'/admin/users?saved=1')});
-app.get('/admin/email-settings',requireAdministrator,(req,res)=>{const settings=readAdminSettings().emailNotifications;res.render('admin/email-settings',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,settings,saved:req.query.saved==='1',error:'',guestbookInput:settings.guestbookAdditionalRecipients.join('\\n'),contactInput:settings.contactRecipients.join('\\n')})});
+app.get('/admin/email-settings',requireAdministrator,(req,res)=>{const settings=readAdminSettings().emailNotifications;res.render('admin/email-settings',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,settings,saved:req.query.saved==='1',error:'',guestbookInput:settings.guestbookAdditionalRecipients.join('\n'),contactInput:settings.contactRecipients.join('\n')})});
 app.post('/admin/email-settings',requireAdministrator,(req,res)=>{
   if(!validCsrf(req,res))return;
   const old=readAdminSettings();
   const parseList=(value,label,required)=>{
     const raw=typeof value==='string'?value:'';
-    const entries=[...new Set(raw.split(/[\\r\\n,;]+/).map(item=>cleanText(item,254).toLowerCase()).filter(Boolean))];
+    const entries=[...new Set(raw.split(/[\r\n,;]+/).map(item=>cleanText(item,254).toLowerCase()).filter(Boolean))];
     if(entries.length>10)throw new Error(label+' can have no more than 10 email addresses.');
-    if(entries.some(address=>!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address)))throw new Error('Please check the email addresses in '+label+'.');
+    if(entries.some(address=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)))throw new Error('Please check the email addresses in '+label+'.');
     if(required&&!entries.length)throw new Error('Add at least one email address for '+label+'.');
     return entries;
   };
@@ -1528,7 +1528,8 @@ app.post('/admin/email-settings',requireAdministrator,(req,res)=>{
   }catch(error){
     return res.status(400).render('admin/email-settings',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,settings:old.emailNotifications,saved:false,error:error.message,guestbookInput,contactInput});
   }
-});app.get('/admin/settings',requireAdministrator,(req,res)=>res.render('admin/settings',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,settings:readAdminSettings(),saved:req.query.saved==='1'}));
+});
+app.get('/admin/settings',requireAdministrator,(req,res)=>res.render('admin/settings',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,settings:readAdminSettings(),saved:req.query.saved==='1'}));
 app.post('/admin/settings',requireAdministrator,(req,res)=>{if(!validCsrf(req,res))return;const sessionMinutes=[30,45,60].includes(Number(req.body.sessionMinutes))?Number(req.body.sessionMinutes):45;writeAdminSettings({...readAdminSettings(),sessionMinutes});res.redirect(303,'/admin/settings?saved=1')});
 app.get('/admin/maintenance/preview',requireAdministrator,(req,res)=>{res.set('X-Robots-Tag','noindex, nofollow').set('Cache-Control','no-store');res.render('maintenance',{maintenance:readAdminSettings().maintenance})});
 app.get('/admin/maintenance',requireAdministrator,(req,res)=>{const settings=readAdminSettings().maintenance;res.render('admin/maintenance',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,maintenance:settings,status:maintenanceStatus(),startInput:formatNZDateTimeInput(settings.startAt),endInput:formatNZDateTimeInput(settings.endAt),saved:req.query.saved==='1',error:''})});
