@@ -2243,7 +2243,7 @@ for (const [url, pageName] of Object.entries(pages)) {
   });
 }
 
-require('./guestbook')(app, { requireAdministrator, validCsrf, cleanText, verifyTurnstile, nodemailer });
+require('./guestbook')(app, { requireAdministrator, validCsrf, cleanText, verifyTurnstile, nodemailer, readAdminSettings });
 
 app.use((req, res) => {
   res.status(404).send('Page not found');
