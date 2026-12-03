@@ -6,6 +6,7 @@
     <a href="/admin/events">Events</a>
     <a href="/admin/blog">Blog</a>
     <a href="/admin/media">Media</a>
+    <% if (role === 'administrator') { %><a href="/admin/guestbook">Guest book</a><% } %>
     <% if (role === 'administrator') { %>
       <a href="/admin/users">Users</a>
       <a href="/admin/settings">Security</a>
