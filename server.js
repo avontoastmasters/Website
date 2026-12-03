@@ -689,14 +689,14 @@ function blogPublicPosts() {
     .sort((a,b) => String(b.publishedAt || b.publishAt || b.updatedAt).localeCompare(String(a.publishedAt || a.publishAt || a.updatedAt)));
 }
 function nzLocalDateTimeToIso(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value || ''));
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value || ''));
   if (!match) return '';
   const [, year, month, day, hour, minute] = match;
   const desired = Date.UTC(+year, +month - 1, +day, +hour, +minute);
   const offsetAt = instant => {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Pacific/Auckland', timeZoneName:'longOffset' }).formatToParts(new Date(instant));
     const zone = parts.find(part => part.type === 'timeZoneName')?.value || 'GMT+00:00';
-    const offset = /GMT([+-])(\\d{2}):(\\d{2})/.exec(zone);
+    const offset = /GMT([+-])(\d{2}):(\d{2})/.exec(zone);
     return offset ? (offset[1] === '+' ? 1 : -1) * (+offset[2] * 60 + +offset[3]) : 0;
   };
   let instant = desired - offsetAt(desired) * 60000;
