@@ -64,7 +64,7 @@ function cleanMultilineText(value, maxLength) {
     .slice(0, maxLength);
 }
 
-async function verifyTurnstile(token, remoteIp) {
+async function verifyTurnstile(token, remoteIp, expectedAction = 'contact') {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret || !token) return false;
 
@@ -85,7 +85,7 @@ async function verifyTurnstile(token, remoteIp) {
 
     const result = await response.json();
     return result.success === true &&
-      result.action === 'contact' &&
+      result.action === expectedAction &&
       ['toastmasters.net.nz', 'www.toastmasters.net.nz'].includes(result.hostname);
   } catch (error) {
     console.error('Turnstile verification failed:', error.message);
@@ -761,16 +761,42 @@ app.get('/blog/:slug', (req,res,next) => {
   post.body=sanitiseBlogHtml(post.body);
   res.render('blog/post',{post,comments,blogDate,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
 });
-app.post('/blog/:slug/comments', (req,res) => {
+app.post('/blog/:slug/comments', async (req,res) => {
   const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&blogPostIsPublic(p));
   if (!post) return res.sendStatus(404);
   const ip=req.ip||req.socket.remoteAddress||'unknown';
   if (!blogCommentAllowed(ip)) return res.status(429).send('Too many comments. Please wait 15 minutes before trying again.');
   if (cleanText(req.body.website_url,200)) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
   const name=cleanText(req.body.name,80), email=cleanText(req.body.email,254).toLowerCase(), body=cleanMultilineText(req.body.body,2000);
-  if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
-  data.comments.push({id:crypto.randomUUID(),postId:post.id,name,email,body,status:'pending',createdAt:new Date().toISOString()});
+  if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
+  const token=cleanText(req.body['cf-turnstile-response'],4096);
+  if(!process.env.TURNSTILE_SECRET_KEY||!token) return res.status(400).send('Please complete the Cloudflare security check and try again.');
+  const verified=await verifyTurnstile(token,ip,'blog_comment');
+  if(!verified) return res.status(400).send('The security check could not be verified. Please refresh the page and try again.');
+  const comment={id:crypto.randomUUID(),postId:post.id,name,email,body,status:'pending',createdAt:new Date().toISOString()};
+  data.comments.push(comment);
   writeBlogData(data);
+  const reviewUrl='https://toastmasters.net.nz/admin/blog#comments';
+  const articleUrl='https://toastmasters.net.nz/blog/'+encodeURIComponent(post.slug);
+  const smtpUser=process.env.SMTP_USER,smtpPass=process.env.SMTP_PASS;
+  if(smtpUser&&smtpPass){
+    let transporter;
+    try{
+      transporter=nodemailer.createTransport({host:process.env.SMTP_HOST||'smtp.fastmail.com',port:Number(process.env.SMTP_PORT||465),secure:true,auth:{user:smtpUser,pass:smtpPass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000});
+      const escapeEmail=value=>String(value||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      await transporter.sendMail({
+        from:{name:'Avon Toastmasters Blog',address:'blog@toastmasters.net.nz'},
+        to:'hello@toastmasters.net.nz',
+        replyTo:{name,address:email},
+        subject:'New blog comment awaiting approval: '+post.title,
+        text:['A new comment has been submitted and is waiting for moderation.','','Article: '+post.title,articleUrl,'','Name: '+name,'Email: '+email,'','Comment:',body,'','Review and approve or reject this comment in the admin panel:',reviewUrl].join('\\n'),
+        html:'<p>A new comment has been submitted and is waiting for moderation.</p><p><strong>Article:</strong> <a href="'+articleUrl+'">'+escapeEmail(post.title)+'</a></p><p><strong>Name:</strong> '+escapeEmail(name)+'<br><strong>Email:</strong> '+escapeEmail(email)+'</p><blockquote style="white-space:pre-wrap">'+escapeEmail(body)+'</blockquote><p><a href="'+reviewUrl+'" style="display:inline-block;padding:12px 18px;background:#004165;color:#fff;text-decoration:none;border-radius:5px">Review and approve comment</a></p>'
+      });
+    }catch(error){console.error('Blog comment notification email failed:',error.message);}
+    finally{if(transporter)transporter.close();}
+  }else{
+    console.error('Blog comment notification email not sent: SMTP_USER or SMTP_PASS is not configured.');
+  }
   res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
 });
 
@@ -1478,6 +1504,10 @@ app.get('/admin/activity', requireAdmin, (req, res) => {
 
 
 /* Blog administration. All mutations require an authenticated admin session and CSRF. */
+app.get('/admin/blog/notifications', requireAdmin, (req,res) => {
+  const pending=readBlogData().comments.filter(comment=>comment.status==='pending').length;
+  res.set('Cache-Control','no-store').json({pending});
+});
 app.get('/admin/blog', requireAdmin, (req,res) => {
   const data=readBlogData();
   res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:''});
