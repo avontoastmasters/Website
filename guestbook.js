@@ -28,7 +28,7 @@ module.exports = function registerGuestbook(app, deps) {
     return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: '2-digit', month: '2-digit', year: 'numeric' }).format(value);
   }
   function nzTime(value) {
-    return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', hour: 'numeric', minute: '2-digit', hour12: true }).format(value).replace(/\\s/g, '').toLowerCase();
+    return new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', hour: 'numeric', minute: '2-digit', hour12: true }).format(value).replace(/\s/g, '').toLowerCase();
   }
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -121,7 +121,7 @@ module.exports = function registerGuestbook(app, deps) {
             ...fields.map(([label, value]) => label + ': ' + value),
             '',
             'Submitted: ' + submittedDateNZ + ' at ' + submittedTimeNZ + ' (New Zealand time)'
-          ].join('\\n'),
+          ].join('\n'),
           html: '<div style="margin:0;padding:28px 12px;background:#f3f6f7;font-family:Arial,sans-serif;color:#152a36;">' +
             '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dce4e7;border-radius:12px;overflow:hidden;">' +
             '<div style="padding:24px 26px;background:#004165;color:#ffffff;"><div style="font-size:12px;font-weight:bold;letter-spacing:2px;">AVON TOASTMASTERS</div>' +
