@@ -3,7 +3,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 module.exports = function registerGuestbook(app, deps) {
-  const { requireAdministrator, validCsrf, cleanText, verifyTurnstile, nodemailer } = deps;
+  const { requireAdministrator, validCsrf, cleanText, verifyTurnstile, nodemailer, readAdminSettings } = deps;
   const file = path.join(__dirname, 'data', 'guestbook.json');
   const attempts = new Map();
   const rateWindow = 15 * 60 * 1000;
@@ -116,7 +116,7 @@ module.exports = function registerGuestbook(app, deps) {
         ).join('');
         await transporter.sendMail({
           from: { name: 'Avon Toastmasters Guest Book', address: process.env.GUESTBOOK_FROM || 'guestbook@toastmasters.net.nz' },
-          to: 'hello@toastmasters.net.nz',
+          to: [...new Set(['hello@toastmasters.net.nz', ...readAdminSettings().emailNotifications.guestbookAdditionalRecipients])],
           replyTo: { name: firstName + ' ' + lastName, address: email },
           subject: 'New guest book entry – ' + firstName + ' ' + lastName,
           text: [
