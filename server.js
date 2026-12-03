@@ -643,9 +643,11 @@ function writeBlogData(data) {
 function sanitiseBlogHtml(value) {
   const source = typeof value === 'string' ? value.slice(0, 30000) : '';
   return sanitizeHtml(source, {
-    allowedTags: ['h1','h2','h3','h4','p','br','strong','b','em','i','u','s','strike','ul','ol','li','blockquote','a','span','div','hr','table','thead','tbody','tr','th','td','pre','code'],
+    allowedTags: ['h1','h2','h3','h4','p','br','strong','b','em','i','u','s','strike','ul','ol','li','blockquote','a','span','div','hr','table','thead','tbody','tr','th','td','pre','code','img','iframe'],
     allowedAttributes: {
       a: ['href','name','target','rel'],
+      img: ['src','alt','width','height','style'],
+      iframe: ['src','title','width','height','allow','allowfullscreen'],
       span: ['style'],
       p: ['style'],
       div: ['style'],
@@ -656,10 +658,13 @@ function sanitiseBlogHtml(value) {
       '*': {
         'text-align': [/^(left|right|center|justify)$/],
         'color': [/^#[0-9a-fA-F]{3,8}$/],
-        'background-color': [/^#[0-9a-fA-F]{3,8}$/]
+        'background-color': [/^#[0-9a-fA-F]{3,8}$/],
+        'width': [/^(?:[0-9]{1,3}%|[0-9]{1,4}px)$/],
+        'height': [/^(?:auto|[0-9]{1,4}px)$/]
       }
     },
     allowedSchemes: ['http','https','mailto'],
+    allowedIframeHostnames: ['www.youtube.com','youtube.com','www.youtube-nocookie.com'],
     transformTags: {
       a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }, true)
     },
@@ -1688,6 +1693,30 @@ app.get('/admin/media', requireAdmin, (req, res) => {
     uploaded: req.query.uploaded === '1',
     error: ''
   });
+});
+app.post('/admin/blog/image-upload', requireAdmin, (req, res, next) => {
+  announcementUpload.single('editorImage')(req, res, error => {
+    if (error) {
+      if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Image is too large. Maximum size is 8 MB.' });
+      return res.status(400).json({ error: 'Please choose a valid image file.' });
+    }
+    next();
+  });
+}, async (req, res) => {
+  if (!validCsrf(req, res)) return res.status(403).json({ error: 'Your session has expired. Refresh the page and try again.' });
+  if (!req.file) return res.status(400).json({ error: 'Choose an image to upload.' });
+  try {
+    const imageBuffer = await getProcessableImageBuffer(req.file);
+    const metadata = await sharp(imageBuffer, { limitInputPixels: 40000000 }).metadata();
+    if (!['jpeg', 'png', 'webp', 'avif'].includes(metadata.format)) return res.status(400).json({ error: 'Use JPEG, PNG, WebP, AVIF or HEIC.' });
+    const filename = crypto.randomUUID() + '.webp';
+    fs.mkdirSync(mediaUploadDir, { recursive: true, mode: 0o750 });
+    await sharp(imageBuffer, { limitInputPixels: 40000000 }).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80, effort: 4 }).toFile(path.join(mediaUploadDir, filename));
+    return res.json({ url: '/uploads/media/' + filename });
+  } catch (error) {
+    console.error('Blog editor image processing failed:', error.message);
+    return res.status(400).json({ error: 'That image could not be processed. Please try another image.' });
+  }
 });
 app.post('/admin/media/upload', requireAdmin, (req, res, next) => {
   announcementUpload.single('mediaImage')(req, res, error => {
