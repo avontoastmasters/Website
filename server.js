@@ -768,7 +768,7 @@ app.post('/blog/:slug/comments', async (req,res) => {
   if (!blogCommentAllowed(ip)) return res.status(429).send('Too many comments. Please wait 15 minutes before trying again.');
   if (cleanText(req.body.website_url,200)) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?comment=sent');
   const name=cleanText(req.body.name,80), email=cleanText(req.body.email,254).toLowerCase(), body=cleanMultilineText(req.body.body,2000);
-  if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
+  if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.length<8) return res.redirect(303,'/blog/'+encodeURIComponent(post.slug)+'?error=1');
   const token=cleanText(req.body['cf-turnstile-response'],4096);
   if(!process.env.TURNSTILE_SECRET_KEY||!token) return res.status(400).send('Please complete the Cloudflare security check and try again.');
   const verified=await verifyTurnstile(token,ip,'blog_comment');
@@ -789,7 +789,7 @@ app.post('/blog/:slug/comments', async (req,res) => {
         to:'hello@toastmasters.net.nz',
         replyTo:{name,address:email},
         subject:'New blog comment awaiting approval: '+post.title,
-        text:['A new comment has been submitted and is waiting for moderation.','','Article: '+post.title,articleUrl,'','Name: '+name,'Email: '+email,'','Comment:',body,'','Review and approve or reject this comment in the admin panel:',reviewUrl].join('\\n'),
+        text:['A new comment has been submitted and is waiting for moderation.','','Article: '+post.title,articleUrl,'','Name: '+name,'Email: '+email,'','Comment:',body,'','Review and approve or reject this comment in the admin panel:',reviewUrl].join('\n'),
         html:'<p>A new comment has been submitted and is waiting for moderation.</p><p><strong>Article:</strong> <a href="'+articleUrl+'">'+escapeEmail(post.title)+'</a></p><p><strong>Name:</strong> '+escapeEmail(name)+'<br><strong>Email:</strong> '+escapeEmail(email)+'</p><blockquote style="white-space:pre-wrap">'+escapeEmail(body)+'</blockquote><p><a href="'+reviewUrl+'" style="display:inline-block;padding:12px 18px;background:#004165;color:#fff;text-decoration:none;border-radius:5px">Review and approve comment</a></p>'
       });
     }catch(error){console.error('Blog comment notification email failed:',error.message);}
