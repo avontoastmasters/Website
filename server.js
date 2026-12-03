@@ -610,7 +610,7 @@ app.post('/api/contact', async (req, res) => {
     }).format(submittedAt);
     const submittedTimeNZ = new Intl.DateTimeFormat('en-NZ', {
       timeZone: 'Pacific/Auckland', hour: 'numeric', minute: '2-digit', hour12: true
-    }).format(submittedAt).replace(/\\s/g, '').toLowerCase();
+    }).format(submittedAt).replace(/\s/g, '').toLowerCase();
     const fields = [
       ['Name', name],
       ['Email', email],
@@ -638,7 +638,7 @@ app.post('/api/contact', async (req, res) => {
         ...fields.map(([label, value]) => label + ': ' + value),
         '',
         'Submitted: ' + submittedDateNZ + ' at ' + submittedTimeNZ + ' (New Zealand time)'
-      ].join('\\n'),
+      ].join('\n'),
       html: '<div style="margin:0;padding:28px 12px;background:#f3f6f7;font-family:Arial,sans-serif;color:#152a36;">' +
         '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dce4e7;border-radius:12px;overflow:hidden;">' +
         '<div style="padding:24px 26px;background:#004165;color:#ffffff;"><div style="font-size:12px;font-weight:bold;letter-spacing:2px;">AVON TOASTMASTERS</div>' +
