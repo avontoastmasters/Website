@@ -64,9 +64,9 @@
 (() => {
  const form=document.getElementById('blog-post-form'), editorEl=document.getElementById('blog-editor'), source=document.getElementById('blog-editor-source'), body=document.getElementById('blog-body');
  if(!window.Quill||!form)return;
- const quill=new Quill(editorEl,{theme:'snow',modules:{toolbar:false},formats:['header','bold','italic','underline','strike','color','background','align','list','blockquote','link','font','size','indent','image']});
+ const quill=new Quill(editorEl,{theme:'snow',modules:{toolbar:false},formats:['header','bold','italic','underline','strike','color','background','align','list','blockquote','link','font','size','indent','image','video']});
  const initial=<%- JSON.stringify(editing?editing.body:'').replace(/</g,'\\u003c') %>;
- if(initial){quill.clipboard.dangerouslyPasteHTML(initial);}
+ if(initial){quill.clipboard.dangerouslyPasteHTML(initial);}quill.root.setAttribute('spellcheck','true');
  let sourceMode=false;
  const count=()=>{const words=(sourceMode?source.value:quill.getText()).trim().split(/\s+/).filter(Boolean).length;document.getElementById('blog-word-count').textContent=words+' words';};
  const htmlEscape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
