@@ -648,7 +648,8 @@ function sanitiseBlogHtml(value) {
       a: ['href','name','target','rel'],
       img: ['src','alt','width','height','style'],
       iframe: ['src','title','width','height','allow','allowfullscreen'],
-      span: ['style'],
+      span: ['style','class'],
+      li: ['class'],
       p: ['style'],
       div: ['style'],
       th: ['colspan','rowspan'],
@@ -665,6 +666,7 @@ function sanitiseBlogHtml(value) {
     },
     allowedSchemes: ['http','https','mailto'],
     allowedIframeHostnames: ['www.youtube.com','youtube.com','www.youtube-nocookie.com'],
+    allowedClasses: { span: ['ql-font-arial','ql-font-georgia','ql-font-tahoma','ql-font-verdana','ql-size-small','ql-size-large','ql-size-huge'], li: ['ql-indent-1','ql-indent-2','ql-indent-3','ql-indent-4','ql-indent-5','ql-indent-6','ql-indent-7','ql-indent-8'] },
     transformTags: {
       a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }, true)
     },
