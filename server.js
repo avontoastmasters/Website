@@ -1579,7 +1579,7 @@ function readAdminNotifications() {
 function writeAdminNotifications(value) {
   fs.mkdirSync(path.dirname(adminNotificationsFile), { recursive: true, mode: 0o750 });
   const temporary = adminNotificationsFile + '.tmp';
-  fs.writeFileSync(temporary, JSON.stringify(value, null, 2) + '\\n', { mode: 0o600 });
+  fs.writeFileSync(temporary, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
   fs.renameSync(temporary, adminNotificationsFile);
   try { fs.chmodSync(adminNotificationsFile, 0o600); } catch {}
 }
