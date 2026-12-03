@@ -604,24 +604,50 @@ app.post('/api/contact', async (req, res) => {
       socketTimeout: 15000
     });
 
+    const submittedAt = new Date();
+    const submittedDateNZ = new Intl.DateTimeFormat('en-NZ', {
+      timeZone: 'Pacific/Auckland', day: '2-digit', month: '2-digit', year: 'numeric'
+    }).format(submittedAt);
+    const submittedTimeNZ = new Intl.DateTimeFormat('en-NZ', {
+      timeZone: 'Pacific/Auckland', hour: 'numeric', minute: '2-digit', hour12: true
+    }).format(submittedAt).replace(/\\s/g, '').toLowerCase();
+    const fields = [
+      ['Name', name],
+      ['Email', email],
+      ['Phone', phone || 'Not provided'],
+      ['Subject', subject],
+      ['Message', message]
+    ];
+    const escapeEmailHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+    const htmlRows = fields.map(([label, value]) =>
+      '<tr><th align="left" style="padding:11px 14px;border-bottom:1px solid #e6ecef;background:#f5f8f9;color:#526671;font-size:13px;width:36%;vertical-align:top;">' +
+      escapeEmailHtml(label) + '</th><td style="padding:11px 14px;border-bottom:1px solid #e6ecef;color:#152a36;font-size:14px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;">' +
+      escapeEmailHtml(value) + '</td></tr>'
+    ).join('');
+
     await transporter.sendMail({
       from: { name: 'Avon Toastmasters Website', address: smtpUser },
       to: recipients,
       replyTo: { name, address: email },
-      subject: `Website enquiry: ${subject}`,
+      subject: 'New contact form enquiry – ' + subject,
       text: [
-        'A new message was sent using the Avon Toastmasters Visit Us page.',
+        'NEW AVON TOASTMASTERS WEBSITE ENQUIRY',
         '',
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${phone || 'Not provided'}`,
-        `Subject: ${subject}`,
+        ...fields.map(([label, value]) => label + ': ' + value),
         '',
-        'Message:',
-        message,
-        '',
-        `Sender IP: ${ip}`
-      ].join('\n')
+        'Submitted: ' + submittedDateNZ + ' at ' + submittedTimeNZ + ' (New Zealand time)'
+      ].join('\\n'),
+      html: '<div style="margin:0;padding:28px 12px;background:#f3f6f7;font-family:Arial,sans-serif;color:#152a36;">' +
+        '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dce4e7;border-radius:12px;overflow:hidden;">' +
+        '<div style="padding:24px 26px;background:#004165;color:#ffffff;"><div style="font-size:12px;font-weight:bold;letter-spacing:2px;">AVON TOASTMASTERS</div>' +
+        '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.3;">New contact form enquiry</h1>' +
+        '<p style="margin:0;color:#e5eef2;font-size:14px;">A visitor has sent a message through the website.</p></div>' +
+        '<div style="padding:22px 26px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">' +
+        htmlRows + '</table><p style="margin:20px 0 0;padding-top:14px;border-top:1px solid #e6ecef;color:#647780;font-size:12px;">' +
+        '<strong>Submitted:</strong> ' + escapeEmailHtml(submittedDateNZ) + ' at ' + escapeEmailHtml(submittedTimeNZ) +
+        ' (New Zealand time)</p></div></div></div>'
     });
 
     await transporter.close();
