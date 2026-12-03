@@ -84,12 +84,12 @@
 
  const preview=document.getElementById('blog-preview'), previewToggle=document.getElementById('blog-preview-toggle');
  const bbcode=document.getElementById('blog-editor-bbcode');let bbcodeMode=false;
- const bbToHtml=value=>{let v=htmlEscape(value);v=v.replace(/\\[b\\]([\\s\\S]*?)\\[\\/b\\]/gi,'<strong>$1</strong>').replace(/\\[i\\]([\\s\\S]*?)\\[\\/i\\]/gi,'<em>$1</em>').replace(/\\[u\\]([\\s\\S]*?)\\[\\/u\\]/gi,'<u>$1</u>').replace(/\\[s\\]([\\s\\S]*?)\\[\\/s\\]/gi,'<s>$1</s>').replace(/\\[quote\\]([\\s\\S]*?)\\[\\/quote\\]/gi,'<blockquote>$1</blockquote>').replace(/\\[url=(https?:\\/\\/[^\\s\\]]+)\\]([\\s\\S]*?)\\[\\/url\\]/gi,'<a href="$1">$2</a>').replace(/\\[url\\](https?:\\/\\/[^\\s\\[]+)\\[\\/url\\]/gi,'<a href="$1">$1</a>').replace(/\\[h([1-3])\\]([\\s\\S]*?)\\[\\/h\\1\\]/gi,'<h$1>$2</h$1>').replace(/\\[br\\s*\\/\\]/gi,'<br>').replace(/\\r?\\n/g,'<br>');return v;};
- const htmlToBb=value=>value.replace(/<strong>|<b>/gi,'[b]').replace(/<\\/strong>|<\\/b>/gi,'[/b]').replace(/<em>|<i>/gi,'[i]').replace(/<\\/em>|<\\/i>/gi,'[/i]').replace(/<u>/gi,'[u]').replace(/<\\/u>/gi,'[/u]').replace(/<s>|<strike>/gi,'[s]').replace(/<\\/s>|<\\/strike>/gi,'[/s]').replace(/<blockquote>/gi,'[quote]').replace(/<\\/blockquote>/gi,'[/quote]').replace(/<a href="([^"]+)">([\\s\\S]*?)<\\/a>/gi,'[url=$1]$2[/url]').replace(/<br\\s*\\/?>(?:\\s*)/gi,'\\n').replace(/<\\/?p[^>]*>/gi,'\\n').replace(/<[^>]+>/g,'');
+ const bbToHtml=value=>{let v=htmlEscape(value);v=v.replace(/\[b\]([\s\S]*?)\[\/b\]/gi,'<strong>$1</strong>').replace(/\[i\]([\s\S]*?)\[\/i\]/gi,'<em>$1</em>').replace(/\[u\]([\s\S]*?)\[\/u\]/gi,'<u>$1</u>').replace(/\[s\]([\s\S]*?)\[\/s\]/gi,'<s>$1</s>').replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi,'<blockquote>$1</blockquote>').replace(/\[url=(https?:\/\/[^\s\]]+)\]([\s\S]*?)\[\/url\]/gi,'<a href="$1">$2</a>').replace(/\[url\](https?:\/\/[^\s\[]+)\[\/url\]/gi,'<a href="$1">$1</a>').replace(/\[h([1-3])\]([\s\S]*?)\[\/h\1\]/gi,'<h$1>$2</h$1>').replace(/\[br\s*\/\]/gi,'<br>').replace(/\r?\n/g,'<br>');return v;};
+ const htmlToBb=value=>value.replace(/<strong>|<b>/gi,'[b]').replace(/<\/strong>|<\/b>/gi,'[/b]').replace(/<em>|<i>/gi,'[i]').replace(/<\/em>|<\/i>/gi,'[/i]').replace(/<u>/gi,'[u]').replace(/<\/u>/gi,'[/u]').replace(/<s>|<strike>/gi,'[s]').replace(/<\/s>|<\/strike>/gi,'[/s]').replace(/<blockquote>/gi,'[quote]').replace(/<\/blockquote>/gi,'[/quote]').replace(/<a href="([^"]+)">([\s\S]*?)<\/a>/gi,'[url=$1]$2[/url]').replace(/<br\s*\/?>(?:\s*)/gi,'\n').replace(/<\/?p[^>]*>/gi,'\n').replace(/<[^>]+>/g,'');
  let previewMode=false;
  previewToggle.addEventListener('click',()=>{
    if(!previewMode){
-     preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;
+     preview.innerHTML=bbcodeMode?bbToHtml(bbcode.value):(sourceMode?source.value:quill.root.innerHTML);
      editorEl.parentElement.style.display='none';
      source.style.display='none';
      preview.style.display='block';
@@ -104,7 +104,7 @@
  });
  document.getElementById('blog-bbcode-toggle').addEventListener('click',e=>{if(!bbcodeMode){bbcode.value=htmlToBb(sourceMode?source.value:quill.root.innerHTML);editorEl.parentElement.style.display='none';source.style.display='none';bbcode.style.display='block';sourceMode=false;bbcodeMode=true;e.target.textContent='Convert BBCode';}else{quill.setText('');quill.clipboard.dangerouslyPasteHTML(bbToHtml(bbcode.value));bbcode.style.display='none';editorEl.parentElement.style.display='block';e.target.textContent='BBCode';bbcodeMode=false;}count();});
  document.getElementById('blog-fullscreen').addEventListener('click',()=>{const shell=document.getElementById('blog-editor-shell');if(!document.fullscreenElement)shell.requestFullscreen?.();else document.exitFullscreen?.();});
- document.getElementById('blog-preview-mobile').addEventListener('click',()=>{preview.className='blog-preview-mobile';preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;preview.style.display='block';});
+ document.getElementById('blog-preview-mobile').addEventListener('click',()=>{preview.className='blog-preview-mobile';preview.innerHTML=bbcodeMode?bbToHtml(bbcode.value):(sourceMode?source.value:quill.root.innerHTML);preview.style.display='block';});
  document.getElementById('blog-preview-desktop').addEventListener('click',()=>{preview.className='blog-preview-desktop';preview.innerHTML=sourceMode?source.value:quill.root.innerHTML;preview.style.display='block';});
  const draftKey='avon-blog-draft:'+ (form.querySelector('input[name="id"]').value||'new');
  const savedDraft=localStorage.getItem(draftKey);
