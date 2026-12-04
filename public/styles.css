@@ -1520,3 +1520,113 @@ h1,h2,h3,.brand-copy strong,.brand-copy>span{font-family:"Montserrat",sans-serif
     line-height: 1.7;
   }
 }
+
+/* Experience page: first-time guest information */
+.experience-visit-info {
+  padding: 42px 0;
+  background: #f3f6f6;
+  border-top: 1px solid #dce5e7;
+  border-bottom: 1px solid #dce5e7;
+}
+
+.experience-visit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.experience-visit-grid article {
+  min-width: 0;
+  padding: 27px 25px;
+  background: #fff;
+  border: 1px solid #d8e1e3;
+  border-top: 4px solid var(--gold);
+  border-radius: 7px;
+  box-shadow: 0 7px 22px #0041650d;
+}
+
+.experience-visit-grid article:nth-child(2) {
+  border-top-color: var(--maroon);
+}
+
+.experience-visit-grid article:nth-child(3) {
+  border-top-color: var(--blue);
+}
+
+.experience-visit-grid article > span {
+  display: block;
+  margin-bottom: 13px;
+  color: var(--maroon);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.experience-visit-grid h2 {
+  margin-bottom: 12px;
+  color: var(--blue);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  line-height: 1.25;
+}
+
+.experience-visit-grid p {
+  margin: 0;
+  color: #405660;
+  font-size: .94rem;
+  line-height: 1.7;
+}
+
+.experience-page .experience-guest-note {
+  background: #fff;
+}
+
+.experience-page .experience-cta {
+  border-radius: 7px;
+  box-shadow: 0 10px 30px #00416518;
+}
+
+.experience-page .experience-cta .eyebrow {
+  color: var(--gold);
+}
+
+.experience-page .experience-cta h2 {
+  margin-bottom: 13px;
+  color: #fff;
+}
+
+.experience-page .experience-cta p:not(.eyebrow) {
+  max-width: 620px;
+  margin: 0;
+  color: #e0ebef;
+}
+
+.experience-page .experience-cta .btn {
+  flex: 0 0 auto;
+  white-space: normal;
+}
+
+@media (max-width: 800px) {
+  .experience-visit-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .experience-visit-grid article {
+    padding: 23px 21px;
+  }
+}
+
+@media (max-width: 700px) {
+  .experience-visit-info {
+    padding: 30px 0;
+  }
+
+  .experience-page .experience-cta {
+    padding: 30px 24px;
+  }
+
+  .experience-page .experience-cta .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
