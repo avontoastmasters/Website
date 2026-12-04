@@ -1706,16 +1706,21 @@ app.get('/admin/events', requireAdmin, (req, res) => {
 
 app.post('/admin/meeting-schedule/save', requireAdmin, (req, res) => {
   if (!validCsrf(req, res)) return;
-  const date = cleanText(req.body.date, 10);
+  const submittedDates = Array.isArray(req.body.dates)
+    ? req.body.dates
+    : (req.body.dates ? [req.body.dates] : (req.body.date ? [req.body.date] : []));
+  const dates = [...new Set(submittedDates.map(value => cleanText(value, 10)))];
   const message = cleanMultilineText(req.body.message, 240);
-  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+  const isValidDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     !Number.isNaN(Date.parse(date + 'T00:00:00Z')) &&
     new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) === date;
-  if (!validDate || !message) return res.status(400).send('Choose a valid date and enter a short message for visitors.');
+  if (!dates.length || dates.length > 100 || !dates.every(isValidDate) || !message) {
+    return res.status(400).send('Select between 1 and 100 valid dates and enter a short message for visitors.');
+  }
   const settings = readAdminSettings();
-  const exceptions = settings.meetingSchedule.exceptions.filter(item => item.date !== date);
-  exceptions.push({ date, message });
-  exceptions.sort((a, b) => a.date.localeCompare(b.date));
+  const exceptionMap = new Map(settings.meetingSchedule.exceptions.map(item => [item.date, item]));
+  for (const date of dates) exceptionMap.set(date, { date, message });
+  const exceptions = [...exceptionMap.values()].sort((a, b) => a.date.localeCompare(b.date));
   settings.meetingSchedule = { exceptions: exceptions.slice(0, 100) };
   writeAdminSettings(settings);
   res.redirect(303, '/admin/events?scheduleSaved=1');
