@@ -64,7 +64,7 @@
         const now = new Date();
         const today = localParts(now);
         const meetingDay = isMeetingDay(today.year, today.month, today.day);
-        // The club meeting runs from 7:30 pm to 8:30 pm Christchurch time.
+        // The club meeting runs from 7:00 pm to 8:30 pm Christchurch time.
         // Use real instants (not rounded minutes) so the countdown resets
         // immediately at 8:30 pm, including when the page has been left open.
         const meetingStart = christchurchTime(today.year, today.month, today.day, 19).getTime();
