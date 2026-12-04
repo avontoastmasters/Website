@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const eventCard=(it)=>'<article class="calendar-item calendar-item--'+it.kind+'"><span class="calendar-item__type">'+esc(it.category)+'</span><strong>'+esc(it.title)+'</strong>'+(it.time?'<span class="calendar-item__time">'+esc(it.time)+'</span>':'')+(it.location?'<span class="calendar-item__location">'+esc(it.location)+'</span>':'')+'<a href="'+esc(it.href)+'">'+(it.kind==='meeting'?'Meeting information':'Event details')+' <span aria-hidden="true">→</span></a></article>';
   const selectedRender=()=>{heading.textContent=pretty(selected);const a=items(selected);detail.innerHTML=a.length?a.map(eventCard).join(''):'<div class="calendar-no-events"><span aria-hidden="true">✦</span><p>Nothing scheduled for this date.</p><small>Select another date to see upcoming club activities.</small></div>'};
   const monthRender=()=>{
-    const y=cursor.getUTCFullYear(),m=cursor.getUTCMonth(),first=new Date(Date.UTC(y,m,1)).getUTCDay(),days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    const y=cursor.getUTCFullYear(),m=cursor.getUTCMonth(),first=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
     title.textContent=new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',month:'long',year:'numeric'}).format(cursor);
     const all=[];for(let d=1;d<=days;d++)all.push(key(new Date(Date.UTC(y,m,d))));
     countLabel.textContent=all.reduce((n,k)=>n+items(k).length,0)+' scheduled items';
@@ -50,11 +50,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if(view==='month')monthRender();if(view==='week')weekRender();if(view==='agenda')agendaRender();
     selectedRender();
   };
-  const setView=v=>{view=v;const isAll=v==='list';panel.hidden=isAll;list.hidden=!isAll;buttons.forEach(b=>{const on=b.dataset.calendarView===v;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on))});if(!isAll)render()};
+  const setView=()=>{view='month';panel.hidden=false;list.hidden=false;render()};
   root.addEventListener('click',e=>{const b=e.target.closest('[data-calendar-date]');if(b){selected=b.dataset.calendarDate;if(view==='week'||view==='agenda'){cursor=date(selected);cursor.setUTCDate(1)}render()}});
   $('[data-calendar-prev]').addEventListener('click',()=>{if(view==='week')selected=shift(selected,-7);else cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()-1,1));render()});
   $('[data-calendar-next]').addEventListener('click',()=>{if(view==='week')selected=shift(selected,7);else cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));render()});
   $('[data-calendar-today]').addEventListener('click',()=>{selected=today;cursor=date(today);cursor.setUTCDate(1);render()});
-  buttons.forEach(b=>b.addEventListener('click',()=>setView(b.dataset.calendarView)));
-  setView('month');
+  setView();
 });
