@@ -48,6 +48,8 @@
           if (new Date(Date.UTC(year, month - 1, day)).getUTCDay() !== 2) continue;
           tuesdays++;
           if (![1, 2, 4].includes(tuesdays)) continue;
+          const dateKey=year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+          if(meetingExceptions.some(item=>item.date===dateKey))continue;
           const meeting = christchurchTime(year, month, day, 19);
           if (meeting.getTime() > now.getTime()) return meeting;
         }
@@ -55,6 +57,8 @@
       throw new Error("Could not find the next meeting date.");
     };
     let target;
+    let meetingExceptions=[];
+    fetch('/api/meeting-schedule',{cache:'no-store'}).then(r=>r.ok?r.json():{exceptions:[]}).then(data=>{meetingExceptions=Array.isArray(data.exceptions)?data.exceptions:[];target=null;render()}).catch(()=>{});
     const render = () => {
       try {
         const now = new Date();
@@ -65,13 +69,25 @@
         // immediately at 8:30 pm, including when the page has been left open.
         const meetingStart = christchurchTime(today.year, today.month, today.day, 19).getTime();
         const meetingEnd = christchurchTime(today.year, today.month, today.day, 20).getTime() + 30 * 60 * 1000;
-        const meetingInProgress = meetingDay &&
+        const todayKey=today.year+'-'+String(today.month).padStart(2,'0')+'-'+String(today.day).padStart(2,'0');
+        const todaysException=meetingExceptions.find(item=>item.date===todayKey);
+        const meetingInProgress = meetingDay && !todaysException &&
+          now.getTime() >= meetingStart && now.getTime() < meetingEnd;
+        const noMeetingTonight = meetingDay && todaysException &&
           now.getTime() >= meetingStart && now.getTime() < meetingEnd;
 
         // Once the meeting has finished, discard any previous target and
         // calculate the next 1st, 2nd or 4th Tuesday meeting afresh.
         if (meetingDay && now.getTime() >= meetingEnd) target = null;
         if (!target || target.getTime() <= now.getTime()) target = findNext(now);
+        if(noMeetingTonight){
+          if(labelNode)labelNode.textContent='MEETING SCHEDULE UPDATE';
+          if(gridNode)gridNode.hidden=true;
+          dateNode.textContent='No meeting tonight';
+          noteNode.textContent=todaysException.message;
+          card.setAttribute('aria-label','No Avon Toastmasters meeting tonight');
+          return;
+        }
         if (meetingInProgress) {
           if (labelNode) labelNode.textContent = "AVON TOASTMASTERS IS UNDER WAY";
           if (gridNode) gridNode.hidden = true;
