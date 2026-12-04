@@ -2122,6 +2122,9 @@ app.post('/admin/logout', requireAdmin, (req, res) => {
 
 // Keep legacy .html addresses working while making clean URLs canonical.
 const legacyPageRedirects = {
+  '/about-us/': '/about',
+  '/contact-us/': '/visit',
+  '/the-programme/': '/experience',
   '/about.html': '/about',
   '/benefits.html': '/benefits',
   '/experience.html': '/experience',
