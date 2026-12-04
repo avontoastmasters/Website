@@ -894,3 +894,6 @@ button,input,select,textarea{font-family:"Source Sans 3","Arial",sans-serif}
 .calendar-agenda-day .calendar-item{margin:0}
 @media(max-width:850px){.events-week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-day{min-height:104px}.calendar-chip{font-size:.64rem}}
 @media(max-width:520px){.events-calendar-grid{gap:2px}.calendar-day{min-height:82px;padding:6px 3px;border-radius:4px}.calendar-day-number{font-size:.78rem}.calendar-chip{font-size:.57rem;padding:3px}.calendar-more{font-size:.56rem}.events-week-grid{grid-template-columns:1fr}.calendar-week-day{display:grid;grid-template-columns:75px minmax(0,1fr)}.calendar-week-date{border-bottom:0;border-right:1px solid #e1e8ea}.calendar-week-items{min-height:55px}.calendar-agenda-day{grid-template-columns:60px minmax(0,1fr);gap:9px;padding:9px}.calendar-agenda-day>div{grid-template-columns:1fr}.events-view-switch{flex-wrap:wrap}.events-view-switch button{flex:1 1 38%}}
+
+/* Ensure inactive calendar layouts stay hidden despite their layout display rules. */
+.events-calendar-shell [hidden], [data-events-list][hidden]{display:none!important}
