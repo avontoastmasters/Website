@@ -1503,3 +1503,20 @@ h1,h2,h3,.brand-copy strong,.brand-copy>span{font-family:"Montserrat",sans-serif
 .maintenance-preview-banner{position:relative;z-index:30;padding:11px 16px;background:#fff4cf;border-bottom:2px solid #d5ad31;color:#493b0b;text-align:center;font:700 14px/1.5 "Source Sans 3",sans-serif}
 .maintenance-preview-banner a{color:#004165;font-weight:800;text-decoration:underline}
 .site-announcement{position:relative;z-index:19}
+
+/* About page hero introduction: clear, readable text on dark blue */
+.page-hero .about-hero-intro {
+  max-width: 720px;
+  margin: 22px 0 28px;
+  color: #ffffff;
+  font-size: 1.2rem;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+@media (max-width: 700px) {
+  .page-hero .about-hero-intro {
+    font-size: 1.08rem;
+    line-height: 1.7;
+  }
+}
