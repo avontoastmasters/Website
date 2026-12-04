@@ -897,3 +897,51 @@ button,input,select,textarea{font-family:"Source Sans 3","Arial",sans-serif}
 
 /* Ensure inactive calendar layouts stay hidden despite their layout display rules. */
 .events-calendar-shell [hidden], [data-events-list][hidden]{display:none!important}
+
+
+/* Printed wall-calendar layout for the Avon Events page */
+.events-calendar-intro{margin:-12px 0 22px;color:#607078}
+.events-view-controls{display:none!important}
+.events-calendar-shell{display:block!important;margin:0 0 34px!important}
+.events-calendar-main{padding:clamp(16px,2.2vw,30px)!important;border:1px solid #cbd5d8!important;border-radius:3px!important;box-shadow:0 5px 18px rgba(21,42,54,.07)!important;background:#fff}
+.events-calendar-toolbar{padding:0 0 18px!important;margin:0 0 12px!important;border-bottom:3px solid #004165}
+.events-calendar-month{gap:18px}
+.events-calendar-month h3{font-size:clamp(1.65rem,3vw,2.35rem)!important;font-weight:800;letter-spacing:-.035em}
+.calendar-nav{width:42px;height:42px;border-radius:3px!important;background:#f1f5f6!important;font-size:1.65rem!important}
+.calendar-today{padding:9px 15px;border:1px solid #cbd5d8!important;border-radius:3px;text-decoration:none!important}
+.events-calendar-subline{padding:0 0 10px;margin:0!important;font-size:.8rem}
+.events-calendar-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0!important;margin:0!important;background:#004165}
+.events-calendar-weekdays span{padding:12px 5px!important;color:#fff!important;font-size:.72rem!important;letter-spacing:.08em}
+.events-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0!important;border-left:1px solid #cbd5d8;border-top:1px solid #cbd5d8}
+.calendar-day,.calendar-day:focus,.calendar-day:hover{appearance:none!important;-webkit-appearance:none!important;display:flex!important;position:relative;min-width:0;min-height:clamp(112px,13vw,165px)!important;padding:10px!important;gap:8px!important;border:0!important;border-right:1px solid #cbd5d8!important;border-bottom:1px solid #cbd5d8!important;border-radius:0!important;background:#fff!important;color:#152a36!important;text-align:left!important;box-shadow:none!important;transform:none!important;outline-offset:-3px;cursor:pointer}
+.calendar-day--blank{background:#f4f6f6!important;pointer-events:none}
+.calendar-day.is-today{background:#f3f7f8!important;box-shadow:inset 0 0 0 2px #004165!important}
+.calendar-day.is-selected{background:#fff9e8!important;box-shadow:inset 0 0 0 2px #772432!important;outline:0!important}
+.calendar-day-number{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:29px;height:29px;border-radius:50%;font-size:.92rem!important;font-weight:800}
+.calendar-day.is-today .calendar-day-number{background:#004165;color:#fff!important}
+.calendar-day-events{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;min-width:0}
+.calendar-chip{display:block;width:100%;padding:6px 7px!important;border-radius:2px!important;background:#eaf1f4!important;color:#004165!important;font-size:.72rem!important;line-height:1.35!important;font-weight:700!important;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.calendar-chip--event{background:#f7e9ec!important;color:#772432!important;border-left:3px solid #772432}
+.calendar-chip:not(.calendar-chip--event){border-left:3px solid #004165}
+.calendar-more{font-size:.7rem;color:#536971;font-weight:800}
+.events-calendar-detail{position:static!important;margin-top:18px;padding:22px 24px!important;border-radius:3px!important;box-shadow:none!important;border:1px solid #dce5e7!important;background:#f7f9f9!important}
+.events-calendar-detail h3{font-size:1.25rem}
+.events-calendar-detail .calendar-item{display:inline-flex;vertical-align:top;width:min(100%,330px);margin:0 10px 8px 0;padding:12px}
+.events-calendar-legend{padding-top:12px;border-top:1px solid #e1e8ea}
+.events-special-list{margin-top:46px}
+.events-special-list:before{content:"Special events";display:block;margin:0 0 22px;color:#004165;font:800 clamp(1.5rem,2.5vw,2rem) Manrope,sans-serif}
+@media(max-width:700px){
+ .events-calendar-main{padding:10px!important}
+ .events-calendar-weekdays span{font-size:.59rem!important;padding:9px 1px!important;letter-spacing:0}
+ .calendar-day{min-height:96px!important;padding:6px 4px!important;gap:5px!important}
+ .calendar-day-number{width:24px;height:24px;font-size:.78rem!important}
+ .calendar-chip{font-size:.59rem!important;padding:4px!important;line-height:1.25!important}
+ .calendar-more{font-size:.58rem}
+ .events-calendar-detail{padding:17px!important}
+}
+@media(max-width:420px){
+ .calendar-day{min-height:78px!important;padding:5px 2px!important}
+ .calendar-day-number{width:21px;height:21px;font-size:.7rem!important}
+ .calendar-chip{font-size:.53rem!important;padding:3px!important}
+ .events-calendar-weekdays span{font-size:.53rem!important}
+}
