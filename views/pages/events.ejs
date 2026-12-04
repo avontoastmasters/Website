@@ -42,6 +42,20 @@
       #main-content .calendar-chip{padding:3px!important;font-size:.5rem!important}
       #main-content .calendar-more{font-size:.5rem}
     }
+  
+    #main-content .calendar-preview{display:flex;gap:16px;margin:0 0 14px;padding:16px;border:1px solid #dce5e7;border-left:4px solid #004165;border-radius:4px;background:#fff;min-width:0}
+    #main-content .calendar-preview--event{border-left-color:#772432}
+    #main-content .calendar-preview__image{display:block;flex:0 0 132px;width:132px;height:112px;object-fit:cover;border-radius:3px}
+    #main-content .calendar-preview__body{flex:1;min-width:0}
+    #main-content .calendar-preview__body h4{margin:4px 0 8px;color:#183744;font-size:1.08rem;line-height:1.35}
+    #main-content .calendar-preview__when,#main-content .calendar-preview__where{margin:4px 0;color:#536971;font-size:.86rem;line-height:1.45}
+    #main-content .calendar-preview__description{margin:9px 0;color:#334d57;font-size:.9rem;line-height:1.55;white-space:pre-line}
+    #main-content .calendar-preview__actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+    #main-content .calendar-preview__actions a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 13px;border:1px solid #cbd5d8;border-radius:3px;color:#004165;font-size:.82rem;font-weight:800;text-decoration:none}
+    #main-content .calendar-preview__actions a.btn-blue{border-color:#004165;background:#004165;color:#fff}
+    #main-content .calendar-preview__actions a:hover{filter:brightness(.94);text-decoration:underline}
+    @media(max-width:520px){#main-content .calendar-preview{gap:10px;padding:11px}#main-content .calendar-preview__image{flex-basis:84px;width:84px;height:84px}#main-content .calendar-preview__actions{align-items:stretch;flex-direction:column}#main-content .calendar-preview__actions a{width:100%;box-sizing:border-box}}
+
   </style>
   <div data-events-calendar>
     <section class="events-calendar-shell" data-calendar-panel aria-label="Interactive club calendar">
