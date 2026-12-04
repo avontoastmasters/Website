@@ -2361,6 +2361,8 @@ app.get('/events/:slug', (req, res, next) => {
     googleCalendarUrl: makeGoogleCalendarUrl(event),
     calendarDownloadUrl: '/events/' + encodeURIComponent(eventSlug(event)) + '/calendar.ics',
     categoryLabel: categoryLabels[event.category] || 'Club event',
+    eventStartIso: nzLocalDateTimeToIso(event.date + 'T' + (event.startTime || '00:00')),
+    eventEndIso: event.endTime ? nzLocalDateTimeToIso(event.date + 'T' + event.endTime) : '',
     descriptionParagraphs
   }, (err, html) => {
     if (err) return next(err);
