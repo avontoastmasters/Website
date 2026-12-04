@@ -112,12 +112,14 @@ function normaliseEmailRecipients(value,fallback=[]){
   return [...new Set(source.map(item=>cleanText(String(item||''),254).toLowerCase()).filter(item=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item)))].slice(0,10);
 }
 function readAdminSettings(){
-  const defaults={sessionMinutes:45,maintenance:{enabled:false,title:'We’ll be back shortly',message:'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startAt:'',endAt:''},emailNotifications:{guestbookAdditionalRecipients:[],contactRecipients:normaliseEmailRecipients(process.env.CONTACT_TO||'',[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
+  const defaults={sessionMinutes:45,meetingSchedule:{exceptions:[]},maintenance:{enabled:false,title:'We’ll be back shortly',message:'We’re carrying out scheduled maintenance to improve the Avon Toastmasters website. Please check back soon.',startAt:'',endAt:''},emailNotifications:{guestbookAdditionalRecipients:[],contactRecipients:normaliseEmailRecipients(process.env.CONTACT_TO||'',[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
   try{
     const v=JSON.parse(fs.readFileSync(adminSettingsFile,'utf8'));
     const m=v.maintenance&&typeof v.maintenance==='object'?v.maintenance:{};
     const e=v.emailNotifications&&typeof v.emailNotifications==='object'?v.emailNotifications:{};
-    return{...defaults,...v,sessionMinutes:[30,45,60].includes(Number(v.sessionMinutes))?Number(v.sessionMinutes):45,maintenance:{...defaults.maintenance,...m,enabled:m.enabled===true,title:cleanText(m.title,100)||defaults.maintenance.title,message:cleanMultilineText(m.message,1000)||defaults.maintenance.message,startAt:typeof m.startAt==='string'?m.startAt:'',endAt:typeof m.endAt==='string'?m.endAt:''},emailNotifications:{guestbookAdditionalRecipients:normaliseEmailRecipients(e.guestbookAdditionalRecipients,[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL),contactRecipients:normaliseEmailRecipients(e.contactRecipients,defaults.emailNotifications.contactRecipients).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
+    const rawMeetingSchedule=v.meetingSchedule&&typeof v.meetingSchedule==='object'?v.meetingSchedule:{};
+    const meetingExceptions=Array.isArray(rawMeetingSchedule.exceptions)?rawMeetingSchedule.exceptions.map(item=>({date:typeof item.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date)?item.date:'',message:cleanMultilineText(item.message,240)})).filter(item=>item.date&&item.message).slice(0,100):[];
+    return{...defaults,...v,meetingSchedule:{exceptions:meetingExceptions},sessionMinutes:[30,45,60].includes(Number(v.sessionMinutes))?Number(v.sessionMinutes):45,maintenance:{...defaults.maintenance,...m,enabled:m.enabled===true,title:cleanText(m.title,100)||defaults.maintenance.title,message:cleanMultilineText(m.message,1000)||defaults.maintenance.message,startAt:typeof m.startAt==='string'?m.startAt:'',endAt:typeof m.endAt==='string'?m.endAt:''},emailNotifications:{guestbookAdditionalRecipients:normaliseEmailRecipients(e.guestbookAdditionalRecipients,[]).filter(address=>address!==CLUB_NOTIFICATION_EMAIL),contactRecipients:normaliseEmailRecipients(e.contactRecipients,defaults.emailNotifications.contactRecipients).filter(address=>address!==CLUB_NOTIFICATION_EMAIL)}};
   }catch{return defaults}
 }
 function maintenanceStatus(){const m=readAdminSettings().maintenance,now=Date.now();if(!m.enabled)return 'disabled';if(m.startAt&&Date.parse(m.startAt)>now)return 'scheduled';if(m.endAt&&Date.parse(m.endAt)<=now)return 'ended';return 'active'}
@@ -1694,10 +1696,43 @@ app.get('/admin/events', requireAdmin, (req, res) => {
     role: req.adminSession.role,
     csrf: req.adminSession.csrf,
     events,
+    meetingExceptions: readAdminSettings().meetingSchedule.exceptions,
+    scheduleSaved: req.query.scheduleSaved === '1',
     editing: events.find(item => String(item.id || '') === String(req.query.edit || '') || String(item.slug || '') === String(req.query.edit || '') || eventSlug(item) === String(req.query.edit || '')) || null,
     saved: req.query.saved === '1',
     error: ''
   });
+});
+
+app.post('/admin/meeting-schedule/save', requireAdmin, (req, res) => {
+  if (!validCsrf(req, res)) return;
+  const date = cleanText(req.body.date, 10);
+  const message = cleanMultilineText(req.body.message, 240);
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    !Number.isNaN(Date.parse(date + 'T00:00:00Z')) &&
+    new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) === date;
+  if (!validDate || !message) return res.status(400).send('Choose a valid date and enter a short message for visitors.');
+  const settings = readAdminSettings();
+  const exceptions = settings.meetingSchedule.exceptions.filter(item => item.date !== date);
+  exceptions.push({ date, message });
+  exceptions.sort((a, b) => a.date.localeCompare(b.date));
+  settings.meetingSchedule = { exceptions: exceptions.slice(0, 100) };
+  writeAdminSettings(settings);
+  res.redirect(303, '/admin/events?scheduleSaved=1');
+});
+
+app.post('/admin/meeting-schedule/delete', requireAdmin, (req, res) => {
+  if (!validCsrf(req, res)) return;
+  const date = cleanText(req.body.date, 10);
+  const settings = readAdminSettings();
+  settings.meetingSchedule.exceptions = settings.meetingSchedule.exceptions.filter(item => item.date !== date);
+  writeAdminSettings(settings);
+  res.redirect(303, '/admin/events?scheduleSaved=1');
+});
+
+app.get('/api/meeting-schedule', (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' });
+  res.json({ exceptions: readAdminSettings().meetingSchedule.exceptions });
 });
 
 app.post('/admin/events/save', requireAdmin, (req, res) => {
