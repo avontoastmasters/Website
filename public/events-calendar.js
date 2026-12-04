@@ -1,65 +1,60 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const root = document.querySelector('[data-events-calendar]');
-  if (!root) return;
-  let specialEvents = [];
-  try { specialEvents = JSON.parse(document.getElementById('events-calendar-data')?.textContent || '[]'); } catch {}
-  const $ = selector => root.querySelector(selector);
-  const grid = $('[data-calendar-grid]'), monthLabel = $('[data-calendar-title]');
-  const selectedHeading = $('[data-selected-heading]'), selectedList = $('[data-selected-list]');
-  const monthEventsLabel = $('[data-month-events]');
-  const calendarPanel = $('[data-calendar-panel]'), listPanel = $('[data-events-list]');
-  const viewButtons = root.querySelectorAll('[data-calendar-view]');
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
-  const todayKey = parts.year+'-'+parts.month+'-'+parts.day;
-  const parseKey = key => { const a=key.split('-').map(Number); return new Date(Date.UTC(a[0],a[1]-1,a[2])); };
-  const keyOf = d => d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
-  const prettyDate = key => new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(parseKey(key));
-  const escapeHtml = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const categories = {competition:'Speech competition','open-house':'Open house',workshop:'Workshop',social:'Club social',special:'Special event',other:'Club event'};
-  const meetingDays = (year,month) => {
-    const days=[], count=new Date(Date.UTC(year,month+1,0)).getUTCDate();
-    for(let day=1;day<=count;day++){const d=new Date(Date.UTC(year,month,day));const occurrence=Math.floor((day-1)/7)+1;if(d.getUTCDay()===2&&[1,2,4].includes(occurrence))days.push(keyOf(d));}
-    return days;
+  const root=document.querySelector('[data-events-calendar]'); if(!root)return;
+  let special=[]; try{special=JSON.parse(document.getElementById('events-calendar-data')?.textContent||'[]')}catch{}
+  const $=s=>root.querySelector(s), grid=$('[data-calendar-grid]'), weekGrid=$('[data-week-grid]'), agenda=$('[data-agenda]');
+  const title=$('[data-calendar-title]'), heading=$('[data-selected-heading]'), detail=$('[data-selected-list]'), countLabel=$('[data-month-events]');
+  const panel=$('[data-calendar-panel]'), list=$('[data-events-list]'), buttons=root.querySelectorAll('[data-calendar-view]');
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Pacific/Auckland',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const date=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+  const key=d=>d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+  const shift=(k,n)=>{const d=date(k);d.setUTCDate(d.getUTCDate()+n);return key(d)};
+  const pretty=k=>new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(date(k));
+  const short=k=>new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(date(k));
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const category={'competition':'Speech competition','open-house':'Open house','workshop':'Workshop','social':'Club social','special':'Special event','other':'Club event'};
+  const meetings=(y,m)=>{const a=[];for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDay()===2&&[1,2,4].includes(Math.floor((d-1)/7)+1))a.push(key(dt))}return a};
+  const items=k=>{
+    const out=[];const dt=date(k),occ=Math.floor((dt.getUTCDate()-1)/7)+1;
+    if(dt.getUTCDay()===2&&[1,2,4].includes(occ))out.push({kind:'meeting',title:'Avon Toastmasters meeting',time:'7:30–8:30 pm',location:'St Albans Community Centre, 1049 Colombo Street, Christchurch',href:'/meetings',category:'Regular club meeting'});
+    special.filter(e=>e.date===k).forEach(e=>out.push({kind:'event',title:e.title,time:e.startTime?(e.startTime+(e.endTime?'–'+e.endTime:'')):'',location:e.location||'',href:'/events/'+encodeURIComponent(e.slug||String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')),category:category[e.category]||'Club event'}));
+    return out;
   };
-  const getItems = key => {
-    const meeting=meetingDays(...key.split('-').map(Number).map((v,i)=>i===1?v-1:v)).includes(key)
-      ? [{kind:'meeting',title:'Regular Avon Toastmasters meeting',time:'7:00 pm',location:'St Albans Community Centre, 1049 Colombo Street, Christchurch',href:'/meetings'}] : [];
-    const events=specialEvents.filter(e=>e.date===key).map(e=>({kind:'event',title:e.title,time:e.startTime?(e.startTime+(e.endTime?'–'+e.endTime:'')):'',location:e.location||'',href:'/events/'+encodeURIComponent(e.slug||String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')),category:categories[e.category]||'Club event'}));
-    return meeting.concat(events);
+  let cursor=date(today);cursor.setUTCDate(1);let selected=today,view='month';
+  const eventCard=(it)=>'<article class="calendar-item calendar-item--'+it.kind+'"><span class="calendar-item__type">'+esc(it.category)+'</span><strong>'+esc(it.title)+'</strong>'+(it.time?'<span class="calendar-item__time">'+esc(it.time)+'</span>':'')+(it.location?'<span class="calendar-item__location">'+esc(it.location)+'</span>':'')+'<a href="'+esc(it.href)+'">'+(it.kind==='meeting'?'Meeting information':'Event details')+' <span aria-hidden="true">→</span></a></article>';
+  const selectedRender=()=>{heading.textContent=pretty(selected);const a=items(selected);detail.innerHTML=a.length?a.map(eventCard).join(''):'<div class="calendar-no-events"><span aria-hidden="true">✦</span><p>Nothing scheduled for this date.</p><small>Select another date to see upcoming club activities.</small></div>'};
+  const monthRender=()=>{
+    const y=cursor.getUTCFullYear(),m=cursor.getUTCMonth(),first=new Date(Date.UTC(y,m,1)).getUTCDay(),days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    title.textContent=new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',month:'long',year:'numeric'}).format(cursor);
+    const all=[];for(let d=1;d<=days;d++)all.push(key(new Date(Date.UTC(y,m,d))));
+    countLabel.textContent=all.reduce((n,k)=>n+items(k).length,0)+' scheduled items';
+    let out=Array(first).fill('<div class="calendar-day calendar-day--blank" aria-hidden="true"></div>');
+    all.forEach(k=>{const a=items(k),n=date(k).getUTCDate();out.push('<button type="button" class="calendar-day'+(k===today?' is-today':'')+(k===selected?' is-selected':'')+(a.length?' has-items':'')+'" data-calendar-date="'+k+'" aria-pressed="'+(k===selected)+'"><span class="calendar-day-number">'+n+'</span><span class="calendar-day-events">'+a.slice(0,2).map(x=>'<span class="calendar-chip calendar-chip--'+x.kind+'">'+esc(x.time?x.time+' · ':'')+esc(x.title)+'</span>').join('')+(a.length>2?'<span class="calendar-more">+'+(a.length-2)+' more</span>':'')+'</span></button>')});
+    while(out.length%7)out.push('<div class="calendar-day calendar-day--blank" aria-hidden="true"></div>');
+    grid.innerHTML=out.join('');
   };
-  let month=parseKey(todayKey); month=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1));
-  let selectedDate=todayKey;
-  const renderSelected=()=>{
-    selectedHeading.textContent=prettyDate(selectedDate);
-    const items=getItems(selectedDate);
-    if(!items.length){selectedList.innerHTML='<div class="calendar-no-events"><span aria-hidden="true">✦</span><p>Nothing scheduled for this date.</p><small>Choose another date to explore the club calendar.</small></div>';return;}
-    selectedList.innerHTML=items.map(item=>'<article class="calendar-selected-event calendar-selected-event--'+item.kind+'"><span class="calendar-event-type">'+escapeHtml(item.category||(item.kind==='meeting'?'Regular meeting':'Club event'))+'</span><h4>'+escapeHtml(item.title)+'</h4>'+(item.time?'<p class="calendar-event-time">'+escapeHtml(item.time)+'</p>':'')+(item.location?'<p class="calendar-event-location">'+escapeHtml(item.location)+'</p>':'')+'<a href="'+escapeHtml(item.href)+'">'+(item.kind==='meeting'?'Meeting information':'View event details')+' <span aria-hidden="true">→</span></a></article>').join('');
+  const weekRender=()=>{
+    const start=shift(selected,-date(selected).getUTCDay()),days=Array.from({length:7},(_,i)=>shift(start,i));
+    title.textContent='Week of '+new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(date(start));
+    countLabel.textContent=days.reduce((n,k)=>n+items(k).length,0)+' scheduled items';
+    weekGrid.innerHTML=days.map(k=>'<section class="calendar-week-day'+(k===today?' is-today':'')+'"><button type="button" data-calendar-date="'+k+'" class="calendar-week-date">'+esc(short(k))+'</button><div class="calendar-week-items">'+(items(k).map(eventCard).join('')||'<p class="calendar-week-empty">No events</p>')+'</div></section>').join('');
+  };
+  const agendaRender=()=>{
+    title.textContent='Upcoming meetings & events';const end=shift(today,90),dates=[];
+    for(let k=today;k<=end;k=shift(k,1)){if(items(k).length)dates.push(k)}
+    countLabel.textContent=dates.length+' dates over the next 90 days';
+    agenda.innerHTML=dates.length?dates.map(k=>'<section class="calendar-agenda-day"><time datetime="'+k+'"><strong>'+esc(date(k).getUTCDate())+'</strong><span>'+esc(new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',month:'short',weekday:'short'}).format(date(k)))+'</span></time><div>'+items(k).map(eventCard).join('')+'</div></section>').join(''):'<p class="calendar-no-events">No upcoming events are currently scheduled.</p>';
   };
   const render=()=>{
-    const year=month.getUTCFullYear(), m=month.getUTCMonth(), first=new Date(Date.UTC(year,m,1)).getUTCDay(), count=new Date(Date.UTC(year,m+1,0)).getUTCDate();
-    const start=keyOf(new Date(Date.UTC(year,m,1))), end=keyOf(new Date(Date.UTC(year,m,count)));
-    const dates=new Set(meetingDays(year,m));
-    specialEvents.forEach(e=>{if(e.date>=start&&e.date<=end)dates.add(e.date);});
-    const total=[...dates].reduce((n,key)=>n+getItems(key).length,0);
-    monthLabel.textContent=new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',month:'long',year:'numeric'}).format(month);
-    monthEventsLabel.textContent=total+' '+(total===1?'meeting or event':'meetings and events')+' this month';
-    const cells=[];
-    for(let i=0;i<first;i++)cells.push('<div class="calendar-day calendar-day--blank" aria-hidden="true"></div>');
-    for(let day=1;day<=count;day++){
-      const key=keyOf(new Date(Date.UTC(year,m,day))), items=getItems(key), today=key===todayKey, chosen=key===selectedDate;
-      const dots=items.slice(0,3).map(item=>'<span class="calendar-dot calendar-dot--'+item.kind+'" aria-hidden="true"></span>').join('');
-      const label=prettyDate(key)+(items.length?', '+items.length+' '+(items.length===1?'item':'items'):'');
-      cells.push('<button type="button" class="calendar-day'+(today?' is-today':'')+(chosen?' is-selected':'')+(items.length?' has-items':'')+'" data-calendar-date="'+key+'" aria-label="'+escapeHtml(label)+'" aria-pressed="'+chosen+'"><span class="calendar-day-number">'+day+'</span>'+(items.length?'<span class="calendar-day-dots">'+dots+'</span><span class="calendar-day-count">'+items.length+'</span>':'')+'</button>');
-    }
-    while(cells.length%7)cells.push('<div class="calendar-day calendar-day--blank" aria-hidden="true"></div>');
-    grid.innerHTML=cells.join('');
-    renderSelected();
+    grid.hidden=view!=='month';weekGrid.hidden=view!=='week';agenda.hidden=view!=='agenda';
+    if(view==='month')monthRender();if(view==='week')weekRender();if(view==='agenda')agendaRender();
+    selectedRender();
   };
-  const setView=view=>{calendarPanel.hidden=view!=='calendar';listPanel.hidden=view!=='list';viewButtons.forEach(b=>{const active=b.dataset.calendarView===view;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});};
-  grid.addEventListener('click',e=>{const button=e.target.closest('[data-calendar-date]');if(button){selectedDate=button.dataset.calendarDate;render();}});
-  $('[data-calendar-prev]').addEventListener('click',()=>{month=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()-1,1));render();});
-  $('[data-calendar-next]').addEventListener('click',()=>{month=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,1));render();});
-  $('[data-calendar-today]').addEventListener('click',()=>{month=new Date(Date.UTC(parseKey(todayKey).getUTCFullYear(),parseKey(todayKey).getUTCMonth(),1));selectedDate=todayKey;render();});
-  viewButtons.forEach(b=>b.addEventListener('click',()=>setView(b.dataset.calendarView)));
-  setView('calendar');render();
+  const setView=v=>{view=v;const isAll=v==='list';panel.hidden=isAll;list.hidden=!isAll;buttons.forEach(b=>{const on=b.dataset.calendarView===v;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on))});if(!isAll)render()};
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-calendar-date]');if(b){selected=b.dataset.calendarDate;if(view==='week'||view==='agenda'){cursor=date(selected);cursor.setUTCDate(1)}render()}});
+  $('[data-calendar-prev]').addEventListener('click',()=>{if(view==='week')selected=shift(selected,-7);else cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()-1,1));render()});
+  $('[data-calendar-next]').addEventListener('click',()=>{if(view==='week')selected=shift(selected,7);else cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));render()});
+  $('[data-calendar-today]').addEventListener('click',()=>{selected=today;cursor=date(today);cursor.setUTCDate(1);render()});
+  buttons.forEach(b=>b.addEventListener('click',()=>setView(b.dataset.calendarView)));
+  setView('month');
 });
