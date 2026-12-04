@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const pretty=k=>new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(date(k));
   const short=k=>new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(date(k));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const renderDescription=value=>String(value||'').split(/\\n\\s*\\n/).map(block=>{const line=block.trim();const match=line.match(/^([^:]+):\\s*(https:\\/\\/[^\\s]+)$/);if(match){const label=esc(match[1]),url=esc(match[2]);return '<p><strong>'+label+':</strong> <a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a></p>';}return '<p>'+esc(line).replace(/\\n/g,'<br>')+'</p>';}).join('');
+  const renderDescription=value=>String(value||'').split(/\n\s*\n/).map(block=>{const line=block.trim();const match=line.match(/^([^:]+):\s*(https:\/\/[^\s]+)$/);if(match){const label=esc(match[1]),url=esc(match[2]);return '<p><strong>'+label+':</strong> <a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a></p>';}return '<p>'+esc(line).replace(/\n/g,'<br>')+'</p>';}).join('');
   const category={'competition':'Speech competition','open-house':'Open house','workshop':'Workshop','social':'Club social','special':'Special event','other':'Club event'};
   const meetings=(y,m)=>{const a=[];for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDay()===2&&[1,2,4].includes(Math.floor((d-1)/7)+1))a.push(key(dt))}return a};
   const items=k=>{
