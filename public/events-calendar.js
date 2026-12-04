@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const meetings=(y,m)=>{const a=[];for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDay()===2&&[1,2,4].includes(Math.floor((d-1)/7)+1))a.push(key(dt))}return a};
   const items=k=>{
     const out=[];const dt=date(k),occ=Math.floor((dt.getUTCDate()-1)/7)+1;
-    if(dt.getUTCDay()===2&&[1,2,4].includes(occ))out.push({kind:'meeting',title:'Avon Toastmasters meeting',time:'7:30–8:30 pm',location:'St Albans Community Centre, 1049 Colombo Street, Christchurch',href:'/meetings',category:'Regular club meeting'});
+    if(dt.getUTCDay()===2&&[1,2,4].includes(occ))out.push({kind:'meeting',title:'Avon Toastmasters meeting',time:'7:00–8:00 pm',location:'St Albans Community Centre, 1049 Colombo Street, Christchurch',href:'/meetings',category:'Regular club meeting'});
     special.filter(e=>e.date===k).forEach(e=>out.push({kind:'event',title:e.title,time:e.startTime?(e.startTime+(e.endTime?'–'+e.endTime:'')):'',location:e.location||'',href:'/events/'+encodeURIComponent(e.slug||String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')),category:category[e.category]||'Club event'}));
     return out;
   };
