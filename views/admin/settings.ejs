@@ -1,7 +1,90 @@
 <!doctype html>
-<html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="admin-user-key" content="<%= typeof adminUserKey !== 'undefined' ? adminUserKey : 'unknown' %>"><meta name="admin-session-minutes" content="<%= typeof adminSessionMinutes !== 'undefined' ? adminSessionMinutes : 45 %>"><title>Security Settings | Avon Toastmasters</title><link rel="stylesheet" href="/admin.css"><script src="/admin-session.js" defer></script></head>
-<body class="admin-body"><main class="admin-shell"><%- include('../partials/admin-header', { username, role, csrf }) %>
-<section class="admin-heading"><p class="admin-eyebrow">SECURITY</p><h1>Security settings</h1><p class="admin-muted">Choose how long an administrator or editor can remain inactive before being signed out.</p></section>
-<% if(saved){ %><p class="admin-alert admin-alert--success">Security settings saved. The new timeout applies to active sessions on their next activity.</p><% } %>
-<section class="admin-card admin-narrow-card"><div class="admin-card__heading"><div><h2>Inactivity timeout</h2><p>Sessions expire after the selected period without activity.</p></div></div><form method="post" action="/admin/settings" class="admin-form"><input type="hidden" name="csrf" value="<%= csrf %>"><label for="sessionMinutes">Sign out after</label><select id="sessionMinutes" name="sessionMinutes"><option value="30" <%= settings.sessionMinutes===30?'selected':'' %>>30 minutes</option><option value="45" <%= settings.sessionMinutes===45?'selected':'' %>>45 minutes (recommended)</option><option value="60" <%= settings.sessionMinutes===60?'selected':'' %>>60 minutes</option></select><small class="admin-help">A warning appears two minutes before expiry. Choosing “Stay signed in” resets the timer.</small><button class="admin-button" type="submit">Save security settings →</button></form></section>
-<footer class="admin-page-footer"><a href="/admin">← Dashboard</a><span>Avon Toastmasters · Security</span></footer></main></body></html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="admin-user-key" content="<%= typeof adminUserKey !== 'undefined' ? adminUserKey : 'unknown' %>">
+<meta name="admin-session-minutes" content="<%= typeof adminSessionMinutes !== 'undefined' ? adminSessionMinutes : 45 %>">
+<title>Settings | Avon Toastmasters</title>
+<link rel="stylesheet" href="/admin.css">
+<script src="/admin-session.js" defer></script>
+<style>
+.settings-intro{max-width:850px;margin-bottom:24px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin:22px 0}
+.settings-tile{display:flex;flex-direction:column;min-height:190px;padding:22px;background:#fff;border:1px solid #d9e1e4;border-radius:12px;box-shadow:0 8px 24px #152a3608}
+.settings-tile__icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:14px;border-radius:10px;background:#edf3f5;color:#004165;font-size:1.25rem}
+.settings-tile h2{margin:0 0 8px;color:#004165;font-size:1.12rem}
+.settings-tile p{margin:0 0 18px;color:#526671;line-height:1.55}
+.settings-tile a{align-self:flex-start;margin-top:auto;color:#004165;font-weight:750;text-decoration:none}
+.settings-tile a:hover{text-decoration:underline}
+.settings-security{max-width:650px;margin-top:22px}
+.settings-security .admin-card__heading p{line-height:1.5}
+.settings-security .admin-form{display:grid;gap:12px}
+.settings-security .admin-form label{font-weight:700}
+.settings-security .admin-form select{max-width:280px}
+.settings-note{margin:0 0 18px;padding:13px 15px;border-left:4px solid #004165;border-radius:6px;background:#f2f6f7;color:#425965;line-height:1.5}
+@media(max-width:600px){.settings-tile{min-height:0}.settings-security{padding:18px}}
+</style>
+</head>
+<body class="admin-body">
+<main class="admin-shell">
+<%- include('../partials/admin-header', { username, role, csrf }) %>
+
+<section class="admin-heading settings-intro">
+<p class="admin-eyebrow">WEBSITE ADMINISTRATION</p>
+<h1>Settings</h1>
+<p class="admin-muted">Manage the main website settings from one place. Choose a section below to update it.</p>
+</section>
+
+<% if(saved){ %>
+<p class="admin-alert admin-alert--success" role="status">Security settings saved. The new timeout applies to active sessions on their next activity.</p>
+<% } %>
+
+<div class="settings-grid">
+<section class="settings-tile">
+<div class="settings-tile__icon" aria-hidden="true">🌐</div>
+<h2>Website &amp; maintenance</h2>
+<p>Control maintenance mode, edit the message visitors see, schedule downtime and preview the maintenance page.</p>
+<a href="/admin/maintenance">Website maintenance settings →</a>
+</section>
+
+<section class="settings-tile">
+<div class="settings-tile__icon" aria-hidden="true">✉️</div>
+<h2>Email notifications</h2>
+<p>Choose which additional email addresses receive Guest Book registrations and contact form enquiries.</p>
+<a href="/admin/email-settings">Manage email notifications →</a>
+</section>
+
+<section class="settings-tile">
+<div class="settings-tile__icon" aria-hidden="true">🔐</div>
+<h2>Session security</h2>
+<p>Choose how long an administrator or editor can remain inactive before being signed out.</p>
+<a href="#session-security">Configure session timeout ↓</a>
+</section>
+</div>
+
+<section class="admin-card settings-security" id="session-security">
+<div class="admin-card__heading">
+<div><h2>Inactivity timeout</h2><p>Sessions expire after the selected period without activity. A warning appears two minutes before expiry.</p></div>
+</div>
+<form method="post" action="/admin/settings" class="admin-form">
+<input type="hidden" name="csrf" value="<%= csrf %>">
+<label for="sessionMinutes">Sign out after</label>
+<select id="sessionMinutes" name="sessionMinutes">
+<option value="30" <%= settings.sessionMinutes===30?'selected':'' %>>30 minutes</option>
+<option value="45" <%= settings.sessionMinutes===45?'selected':'' %>>45 minutes (recommended)</option>
+<option value="60" <%= settings.sessionMinutes===60?'selected':'' %>>60 minutes</option>
+</select>
+<small class="admin-help">Choosing “Stay signed in” resets the timer.</small>
+<button class="admin-button" type="submit">Save security settings →</button>
+</form>
+</section>
+
+<footer class="admin-page-footer">
+<a href="/admin">← Dashboard</a>
+<span>Avon Toastmasters · Settings</span>
+</footer>
+</main>
+</body>
+</html>
