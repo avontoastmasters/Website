@@ -6,15 +6,7 @@
 </div></section>
 <section class="section"><div class="wrap">
   <div class="section-head"><div><p class="eyebrow blue">SAVE THE DATE</p><h2>Avon <em>calendar.</em></h2></div><p>Choose a date to see what's happening. Guests are welcome at our regular meetings and many special events.</p></div>
-  <div class="events-view-controls">
-    <div class="events-view-switch" role="group" aria-label="Choose calendar view">
-      <button type="button" data-calendar-view="month" class="is-active" aria-pressed="true">Month</button>
-      <button type="button" data-calendar-view="week" aria-pressed="false">Week</button>
-      <button type="button" data-calendar-view="agenda" aria-pressed="false">Agenda</button>
-      <button type="button" data-calendar-view="list" aria-pressed="false">All events</button>
-    </div>
-    <p class="events-view-hint">Regular meetings: 1st, 2nd and 4th Tuesdays · 7:30–8:30 pm.</p>
-  </div>
+  <p class="events-calendar-intro">A month-at-a-glance calendar of Avon Toastmasters meetings and special events.</p>
   <div data-events-calendar>
     <section class="events-calendar-shell" data-calendar-panel aria-label="Interactive club calendar">
       <div class="events-calendar-main">
@@ -23,15 +15,13 @@
           <button class="calendar-today" type="button" data-calendar-today>Today</button>
         </div>
         <div class="events-calendar-subline"><span>Select a date for details</span><span data-month-events aria-live="polite"></span></div>
-        <div class="events-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="events-calendar-weekdays" aria-hidden="true"><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span><span>Sunday</span></div>
         <div class="events-calendar-grid" data-calendar-grid role="group" aria-label="Calendar dates"></div>
-        <div class="events-week-grid" data-week-grid hidden aria-label="Selected week"></div>
-        <div class="events-agenda" data-agenda hidden aria-label="Upcoming meetings and events"></div>
         <div class="events-calendar-legend"><span><i></i> Regular club meeting</span><span><i class="legend-event"></i> Special event</span></div>
       </div>
       <aside class="events-calendar-detail" aria-live="polite"><p class="eyebrow">SELECTED DATE</p><h3 data-selected-heading></h3><div data-selected-list></div></aside>
     </section>
-    <section data-events-list hidden aria-label="Upcoming special events">
+    <section class="events-special-list" data-events-list aria-label="Upcoming special events">
       <% if (events && events.length) { %>
       <div class="events-grid">
         <% events.forEach(event => {
