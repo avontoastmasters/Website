@@ -46,8 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
     agenda.innerHTML=dates.length?dates.map(k=>'<section class="calendar-agenda-day"><time datetime="'+k+'"><strong>'+esc(date(k).getUTCDate())+'</strong><span>'+esc(new Intl.DateTimeFormat('en-NZ',{timeZone:'UTC',month:'short',weekday:'short'}).format(date(k)))+'</span></time><div>'+items(k).map(eventCard).join('')+'</div></section>').join(''):'<p class="calendar-no-events">No upcoming events are currently scheduled.</p>';
   };
   const render=()=>{
-    grid.hidden=view!=='month';weekGrid.hidden=view!=='week';agenda.hidden=view!=='agenda';
-    if(view==='month')monthRender();if(view==='week')weekRender();if(view==='agenda')agendaRender();
+    grid.hidden=false;
+    monthRender();
     selectedRender();
   };
   const setView=()=>{view='month';panel.hidden=false;list.hidden=false;render()};
