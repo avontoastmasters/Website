@@ -32,8 +32,9 @@ app.use(helmet({
 }));
 
 app.use(compression());
-app.use(express.json({ limit: '12kb', type: 'application/json' }));
-app.use(express.urlencoded({ extended: false, limit: '12kb' }));
+// Allow long-form blog articles to be saved while keeping a bounded request size.
+app.use(express.json({ limit: '100kb', type: 'application/json' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
