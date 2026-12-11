@@ -1698,6 +1698,69 @@ app.get('/admin/blog', requireAdmin, (req,res) => {
   const data=readBlogData();
   res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:''});
 });
+const blogImportUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const name = String(file.originalname || '').toLowerCase();
+    if (name.endsWith('.json') || file.mimetype === 'application/json' || file.mimetype === 'text/json') return callback(null, true);
+    callback(new Error('Upload a .json file.'));
+  }
+});
+app.post('/admin/blog/import', requireAdmin, (req, res, next) => {
+  blogImportUpload.single('blogFile')(req, res, error => {
+    if (error) return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).send(error.message || 'Unable to upload the JSON file.');
+    next();
+  });
+}, (req, res) => {
+  if (!validCsrf(req, res)) return;
+  if (!req.file) return res.status(400).send('Choose a JSON file containing your blog articles.');
+  let parsed;
+  try { parsed = JSON.parse(req.file.buffer.toString('utf8')); }
+  catch { return res.status(400).send('The file is not valid JSON. Check the file and try again.'); }
+  const incoming = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.posts) ? parsed.posts : null;
+  if (!incoming || !incoming.length || incoming.length > 50) {
+    return res.status(400).send('The JSON file must contain between 1 and 50 articles in an array, or a { "posts": [...] } object.');
+  }
+  const data = readBlogData();
+  const usedSlugs = new Set(data.posts.map(post => post.slug));
+  const batchSlugs = new Set();
+  const now = new Date().toISOString();
+  const additions = [];
+  let skipped = 0;
+  for (let index = 0; index < incoming.length; index++) {
+    const item = incoming[index];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return res.status(400).send('Article ' + (index + 1) + ' must be a JSON object.');
+    const title = cleanText(item.title, 140);
+    const slug = blogSlug(item.slug || title);
+    const excerpt = cleanMultilineText(item.excerpt, 300);
+    const body = sanitiseBlogHtml(item.body);
+    const status = item.status === 'draft' ? 'draft' : 'scheduled';
+    const publishAt = status === 'scheduled' ? nzLocalDateTimeToIso(item.publishAt) : '';
+    if (title.length < 4 || slug.length < 3 || body.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim().length < 30) {
+      return res.status(400).send('Article ' + (index + 1) + ' needs a title, valid slug and article body of at least 30 characters.');
+    }
+    if (status === 'scheduled' && (!publishAt || Date.parse(publishAt) <= Date.now())) {
+      return res.status(400).send('Article ' + (index + 1) + ' needs a future publishAt date in New Zealand format: YYYY-MM-DDTHH:mm.');
+    }
+    if (usedSlugs.has(slug) || batchSlugs.has(slug)) { skipped++; continue; }
+    batchSlugs.add(slug);
+    const metaTitle = cleanText(item.metaTitle, 60);
+    const metaDescription = cleanMultilineText(item.metaDescription, 160);
+    const primaryKeyword = cleanText(item.primaryKeyword, 100);
+    const secondaryKeywords = [...new Set((Array.isArray(item.secondaryKeywords) ? item.secondaryKeywords : String(item.secondaryKeywords || '').split(','))
+      .map(value => cleanText(String(value), 80)).filter(Boolean))].slice(0, 10);
+    additions.push({
+      id: crypto.randomUUID(), title, slug, excerpt, body, metaTitle, metaDescription, primaryKeyword, secondaryKeywords,
+      status, publishAt, createdAt: now, updatedAt: now, publishedAt: status === 'scheduled' ? publishAt : ''
+    });
+  }
+  if (!additions.length) return res.redirect(303, '/admin/blog?imported=0&skipped=' + skipped);
+  data.posts.unshift(...additions);
+  writeBlogData(data);
+  return res.redirect(303, '/admin/blog?imported=' + additions.length + '&skipped=' + skipped);
+});
+
 app.post('/admin/blog/save', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
   const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=sanitiseBlogHtml(req.body.body);
