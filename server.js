@@ -527,7 +527,7 @@ app.get('/sitemap.xml', (req, res) => {
       const lastmod = String(value).slice(0, 10);
       return ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`,
         `    <lastmod>${escapeXml(lastmod)}</lastmod>`, '    <changefreq>monthly</changefreq>',
-        '    <priority>0.5</priority>', '  </url>'].join('\\n');
+        '    <priority>0.5</priority>', '  </url>'].join('\n');
     });
     const dynamicUrls = [...eventUrls, ...blogUrls];
     if (dynamicUrls.length && xml.includes('</urlset>')) {
