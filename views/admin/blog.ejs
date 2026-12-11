@@ -38,6 +38,14 @@
 <label>Title<input name="title" maxlength="140" required value="<%= editing?editing.title:'' %>"></label>
 <label>URL slug<input name="slug" maxlength="80" placeholder="generated-from-title" value="<%= editing?editing.slug:'' %>"></label>
 <label>Short summary<textarea name="excerpt" rows="2" maxlength="300"><%= editing?editing.excerpt:'' %></textarea></label>
+<div class="admin-panel" style="margin:0;background:#f7fafb">
+<h3 style="margin-top:0">Google SEO settings</h3>
+<p class="blog-editor-help">These fields control the search title, description and keyword metadata for this article. Leave blank to use sensible defaults.</p>
+<label>Meta title <input name="metaTitle" maxlength="60" placeholder="SEO title shown in Google" value="<%= editing?editing.metaTitle||'':'' %>"><span class="blog-editor-help">Aim for around 50–60 characters.</span></label>
+<label>Meta description <textarea name="metaDescription" rows="2" maxlength="160" placeholder="A clear summary for Google search results"><%= editing?editing.metaDescription||'':'' %></textarea><span class="blog-editor-help">Aim for around 140–160 characters.</span></label>
+<label>Primary keyword <input name="primaryKeyword" maxlength="100" placeholder="Main search phrase" value="<%= editing?editing.primaryKeyword||'':'' %>"></label>
+<label>Secondary keywords <textarea name="secondaryKeywords" rows="2" maxlength="500" placeholder="Separate keywords with commas"><%= editing?Array.isArray(editing.secondaryKeywords)?editing.secondaryKeywords.join(', '):(editing.secondaryKeywords||''):'' %></textarea><span class="blog-editor-help">Separate phrases with commas. Use relevant variations, not keyword stuffing.</span></label>
+</div>
 <div><strong>Article content</strong><p class="blog-editor-help">Click in the white writing area and type normally. Formatting appears as you write; use Preview to check the finished article.</p>
 <div class="blog-toolbar" role="toolbar" aria-label="Article formatting">
 <select id="blog-format" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>
