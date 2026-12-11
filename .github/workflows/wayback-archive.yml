@@ -22,18 +22,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Wait for the live website to be ready
+      - name: Confirm the live site is healthy and not in maintenance mode
         shell: bash
         run: |
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error --max-time 15 https://toastmasters.net.nz/healthz >/dev/null; then
-              echo "The live website health check passed."
-              exit 0
+            health=$(curl --fail --silent --show-error --max-time 15 https://toastmasters.net.nz/healthz 2>/dev/null) || health=""
+            homepage=$(curl --fail --silent --show-error --max-time 20 https://toastmasters.net.nz/ 2>/dev/null) || homepage=""
+
+            if [ -z "$health" ] || [ -z "$homepage" ]; then
+              echo "Website is not responding normally (attempt ${attempt}/30); waiting 20 seconds."
+              sleep 20
+              continue
             fi
-            echo "Website not ready yet (attempt ${attempt}/30); waiting 20 seconds."
-            sleep 20
+
+            # A healthy backend alone is not enough: the public homepage must
+            # also look like the real club site, not a maintenance/holding page.
+            if ! grep -Eiq 'Avon[[:space:]]+Toastmasters' <<< "$homepage"; then
+              echo "Homepage does not contain the expected Avon Toastmasters content."
+              echo "Skipping this archive run to avoid capturing a maintenance or holding page."
+              exit 1
+            fi
+
+            if grep -Eiq 'maintenance mode|under maintenance|scheduled maintenance|site maintenance|temporarily unavailable|we.ll be back|back shortly|coming back soon' <<< "$homepage"; then
+              echo "::warning::Maintenance/holding-page wording detected. Skipping Wayback archiving."
+              exit 1
+            fi
+
+            echo "Health check passed and the live homepage appears to be the normal Avon Toastmasters site."
+            exit 0
           done
-          echo "::error::The live website did not pass its health check."
+
+          echo "::error::The live website did not become healthy. No pages will be archived."
           exit 1
 
       - name: Get public URLs from sitemap
