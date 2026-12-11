@@ -44,20 +44,32 @@ jobs:
           import urllib.request
           import xml.etree.ElementTree as ET
 
-          sitemap = "https://toastmasters.net.nz/sitemap.xml"
-          request = urllib.request.Request(
-              sitemap,
-              headers={"User-Agent": "AvonToastmasters-WaybackArchiver/1.0"}
-          )
-          with urllib.request.urlopen(request, timeout=30) as response:
-              root = ET.fromstring(response.read())
-
           ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          headers = {"User-Agent": "AvonToastmasters-WaybackArchiver/1.0"}
+          pending = ["https://toastmasters.net.nz/sitemap.xml"]
+          seen_sitemaps = set()
           urls = []
-          for node in root.findall(".//sm:loc", ns):
-              url = (node.text or "").strip()
-              if url.startswith("https://toastmasters.net.nz/") and url not in urls:
-                  urls.append(url)
+
+          # Support both a regular URL set and a sitemap index.
+          while pending:
+              sitemap_url = pending.pop(0)
+              if sitemap_url in seen_sitemaps:
+                  continue
+              seen_sitemaps.add(sitemap_url)
+              request = urllib.request.Request(sitemap_url, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  root = ET.fromstring(response.read())
+
+              if root.tag.endswith("sitemapindex"):
+                  for node in root.findall(".//sm:sitemap/sm:loc", ns):
+                      child = (node.text or "").strip()
+                      if child.startswith("https://toastmasters.net.nz/"):
+                          pending.append(child)
+              else:
+                  for node in root.findall(".//sm:url/sm:loc", ns):
+                      url = (node.text or "").strip()
+                      if url.startswith("https://toastmasters.net.nz/") and url not in urls:
+                          urls.append(url)
 
           # Prioritise the homepage and key club pages, then include sitemap URLs
           # (including published blog articles and event pages).
