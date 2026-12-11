@@ -503,7 +503,26 @@ app.get('/sitemap.xml', (req, res) => {
       ].join('\n');
     });
 
-    const blogUrls = blogPublicPosts().map(post => ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`, `    <lastmod>${escapeXml(String(post.updatedAt || post.publishedAt || '').slice(0, 10))}</lastmod>`, '    <changefreq>monthly</changefreq>', '    <priority>0.5</priority>', '  </url>'].join('\n'));
+    const publicBlogPosts = blogPublicPosts();
+    const latestBlogChange = publicBlogPosts.reduce((latest, post) => {
+      const value = post.updatedAt || post.publishedAt || post.publishAt || post.createdAt || '';
+      const date = String(value).slice(0, 10);
+      return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date > latest ? date : latest;
+    }, '');
+    if (latestBlogChange) {
+      xml = xml.replace(
+        /(<loc>https:\\/\\/toastmasters\\.net\\.nz\\/blog<\\/loc>\\s*<lastmod>)[^<]*(<\\/lastmod>)/,
+        `$1${escapeXml(latestBlogChange)}$2`
+      );
+    }
+
+    const blogUrls = publicBlogPosts.map(post => {
+      const value = post.updatedAt || post.publishedAt || post.publishAt || post.createdAt || '';
+      const lastmod = String(value).slice(0, 10);
+      return ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`,
+        `    <lastmod>${escapeXml(lastmod)}</lastmod>`, '    <changefreq>monthly</changefreq>',
+        '    <priority>0.5</priority>', '  </url>'].join('\\n');
+    });
     const dynamicUrls = [...eventUrls, ...blogUrls];
     if (dynamicUrls.length && xml.includes('</urlset>')) {
       xml = xml.replace('</urlset>', dynamicUrls.join('\n') + '\n</urlset>');
@@ -725,10 +744,15 @@ function blogPostIsPublic(post, now = Date.now()) {
   const publishTime = Date.parse(post.publishAt);
   return Number.isFinite(publishTime) && publishTime <= now;
 }
+function blogPostTimestamp(post) {
+  const value = post.publishedAt || post.publishAt || post.createdAt || post.updatedAt || '';
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
 function blogPublicPosts() {
   const now = Date.now();
   return readBlogData().posts.filter(post => blogPostIsPublic(post, now))
-    .sort((a,b) => String(b.publishedAt || b.publishAt || b.updatedAt).localeCompare(String(a.publishedAt || a.publishAt || a.updatedAt)));
+    .sort((a, b) => blogPostTimestamp(b) - blogPostTimestamp(a));
 }
 function nzLocalDateTimeToIso(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value || ''));
@@ -752,6 +776,13 @@ function blogDate(value) {
   if (!value) return '';
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-NZ',{dateStyle:'long',timeZone:'Pacific/Auckland'}).format(d);
+}
+function blogDateTime(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-NZ',{
+    dateStyle:'long',timeStyle:'short',timeZone:'Pacific/Auckland'
+  }).format(d) + ' NZ time';
 }
 const blogCommentWindow = 15 * 60 * 1000;
 function blogCommentAllowed(ip) {
@@ -794,14 +825,14 @@ app.use('/blog', (req, res, next) => {
 
 app.get('/blog', (req,res) => {
   const posts = blogPublicPosts();
-  res.render('blog/index',{posts,blogDate,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
+  res.render('blog/index',{posts,blogDate,blogDateTime,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
 });
 app.get('/blog/:slug', (req,res,next) => {
   const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && blogPostIsPublic(p));
   if (!post) return next();
   const comments=data.comments.filter(c=>c.postId===post.id && c.status==='approved').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
   post.body=sanitiseBlogHtml(post.body);
-  res.render('blog/post',{post,comments,blogDate,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
+  res.render('blog/post',{post,comments,blogDate,blogDateTime,announcement:getPublicAnnouncement(),error:req.query.error==='1'?'Please check the form and try again.':'',notice:req.query.comment==='sent'?'Thanks—your comment is awaiting moderation.':''});
 });
 app.post('/blog/:slug/comments', async (req,res) => {
   const data=readBlogData(),post=data.posts.find(p=>p.slug===req.params.slug&&blogPostIsPublic(p));
