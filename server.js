@@ -1704,7 +1704,7 @@ app.post('/admin/notifications', requireAdmin, (req, res) => {
 });
 app.get('/admin/blog', requireAdmin, (req,res) => {
   const data=readBlogData();
-  res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:'',reqQueryImported:req.query.imported!==undefined?Math.max(0,Number(req.query.imported)||0):null,reqQuerySkipped:Math.max(0,Number(req.query.skipped)||0)});
+  res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:'',reqQueryImported:req.query.imported!==undefined?Math.max(0,Number(req.query.imported)||0):null,reqQuerySkipped:Math.max(0,Number(req.query.skipped)||0),reqQueryDeleted:Math.max(0,Number(req.query.deleted)||0)});
 });
 const blogImportUpload = multer({
   storage: multer.memoryStorage(),
@@ -1786,6 +1786,21 @@ app.post('/admin/blog/save', requireAdmin, (req,res) => {
   const post={id,title,slug,excerpt,body,metaTitle,metaDescription,primaryKeyword,secondaryKeywords,status,publishAt,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):status==='scheduled'?publishAt:''};
   const i=data.posts.findIndex(p=>p.id===id); if(i>=0)data.posts[i]=post;else data.posts.unshift(post);
   writeBlogData(data); res.redirect(303,'/admin/blog?saved=1');
+});
+app.post('/admin/blog/delete-selected', requireAdmin, (req,res) => {
+  if(!validCsrf(req,res)) return;
+  const submitted = Array.isArray(req.body.ids) ? req.body.ids : (req.body.ids ? [req.body.ids] : []);
+  const ids = [...new Set(submitted.map(id => cleanText(id, 80)).filter(Boolean))];
+  if (!ids.length || ids.length > 100) return res.status(400).send('Select between 1 and 100 articles to delete.');
+  const data = readBlogData();
+  const selected = new Set(ids);
+  const before = data.posts.length;
+  data.posts = data.posts.filter(post => !selected.has(post.id));
+  const deleted = before - data.posts.length;
+  if (!deleted) return res.status(404).send('None of the selected articles could be found.');
+  data.comments = data.comments.filter(comment => !selected.has(comment.postId));
+  writeBlogData(data);
+  res.redirect(303, '/admin/blog?deleted=' + deleted);
 });
 app.post('/admin/blog/delete', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
