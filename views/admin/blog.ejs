@@ -65,7 +65,65 @@
 <label id="blog-schedule-field" style="display:none">Publish date and time (New Zealand time)<input type="datetime-local" name="publishAt" id="blog-publish-at" value="<%= editing&&editing.publishAt?new Date(editing.publishAt).toLocaleString('sv-SE',{timeZone:'Pacific/Auckland'}).replace(' ','T').slice(0,16):'' %>"><span class="blog-editor-help">The article will become public automatically at this time and will be included in the sitemap once published.</span></label>
 <div class="blog-actions"><button class="admin-button" type="submit">Save article →</button><% if(editing){ %><a href="/admin/blog">Cancel edit</a><% } %></div>
 </form></section>
-<section class="admin-panel"><h2>Articles</h2><% if(!posts.length){ %><p>No articles yet.</p><% } %><table class="blog-table"><thead><tr><th>Article</th><th>Status</th><th>Actions</th></tr></thead><tbody><% posts.forEach(post=>{ %><tr><td><strong><%= post.title %></strong><br><small>/blog/<%= post.slug %></small></td><td><%= post.status==='scheduled'?(Date.parse(post.publishAt)<=Date.now()?'Published':'Scheduled · '+(post.publishAt?new Date(post.publishAt).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Auckland'}):'')):post.status==='published'?'Published':'Draft' %></td><td><div class="blog-actions"><a href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>">Edit</a><% if(post.status==='published'||(post.status==='scheduled'&&post.publishAt&&Date.parse(post.publishAt)<=Date.now())){ %><a href="/blog/<%= encodeURIComponent(post.slug) %>" target="_blank" rel="noopener">View</a><% } %><form method="post" action="/admin/blog/delete" onsubmit="return confirm('Delete this article and its comments?')"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= post.id %>"><button type="submit">Delete</button></form></div></td></tr><% }) %></tbody></table></section>
+<%
+const blogNow=Date.now();
+const blogPublished=posts.filter(p=>p.status==='published'||(p.status==='scheduled'&&p.publishAt&&Date.parse(p.publishAt)<=blogNow)).length;
+const blogScheduled=posts.filter(p=>p.status==='scheduled'&&p.publishAt&&Date.parse(p.publishAt)>blogNow).length;
+const blogDrafts=posts.filter(p=>p.status==='draft').length;
+%>
+<style>
+.blog-list-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.blog-list-heading h2{margin:0}
+.blog-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1rem 0 1.25rem}
+.blog-stat{border:1px solid #d9e1e4;border-radius:10px;padding:.85rem 1rem;background:#f7fafb}
+.blog-stat strong{display:block;font-size:1.55rem;line-height:1.2;color:#004165}
+.blog-stat span{font-size:.84rem;color:#5b6e77}
+.blog-article-list{display:grid;gap:.8rem}
+.blog-article-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:center;padding:1rem 1.1rem;border:1px solid #d9e1e4;border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.blog-article-card:hover{border-color:#a9b2b1;box-shadow:0 3px 12px rgba(21,42,54,.06)}
+.blog-article-title{display:block;color:#152a36;font-weight:750;font-size:1.02rem;line-height:1.4;text-decoration:none}
+.blog-article-title:hover{color:#004165;text-decoration:underline}
+.blog-article-slug{display:block;margin-top:.3rem;color:#687b83;font-size:.82rem;overflow-wrap:anywhere}
+.blog-article-meta{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.65rem}
+.blog-status{display:inline-flex;align-items:center;gap:.35rem;border-radius:99px;padding:.28rem .65rem;font-size:.78rem;font-weight:750;white-space:nowrap}
+.blog-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.blog-status--published{color:#176b45;background:#e8f5ed}
+.blog-status--scheduled{color:#855900;background:#fff4d6}
+.blog-status--draft{color:#58666d;background:#edf1f2}
+.blog-schedule-time{font-size:.82rem;color:#58666d}
+.blog-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex-wrap:wrap}
+.blog-card-actions a,.blog-card-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:.45rem .8rem;border:1px solid #cbd7db;border-radius:6px;background:#fff;color:#004165;font:inherit;font-size:.86rem;font-weight:700;text-decoration:none;cursor:pointer}
+.blog-card-actions a:hover,.blog-card-actions button:hover{background:#f2df74;border-color:#d6c45e}
+.blog-card-actions .blog-delete{color:#9b3030;border-color:#e3caca}
+.blog-card-actions .blog-delete:hover{background:#fff0f0;border-color:#d99}
+.blog-empty{padding:2rem 1rem;text-align:center;border:1px dashed #bdcbd0;border-radius:10px;background:#f8fafb;color:#58666d}
+@media(max-width:650px){.blog-stats{gap:.45rem}.blog-stat{padding:.7rem}.blog-stat strong{font-size:1.25rem}.blog-stat span{font-size:.75rem}.blog-article-card{grid-template-columns:1fr;gap:.8rem;padding:.9rem}.blog-card-actions{justify-content:flex-start}.blog-card-actions a,.blog-card-actions button{flex:1}.blog-list-heading{align-items:flex-start}}
+</style>
+<section class="admin-panel" id="blog-articles">
+<div class="blog-list-heading"><h2>Articles</h2><span class="blog-editor-help"><%= posts.length %> total article<%= posts.length===1?'':'s' %></span></div>
+<div class="blog-stats" aria-label="Article summary">
+<div class="blog-stat"><strong><%= blogPublished %></strong><span>Published</span></div>
+<div class="blog-stat"><strong><%= blogScheduled %></strong><span>Scheduled</span></div>
+<div class="blog-stat"><strong><%= blogDrafts %></strong><span>Drafts</span></div>
+</div>
+<% if(!posts.length){ %><div class="blog-empty"><strong>No articles yet.</strong><p>Write your first article using the editor above.</p></div><% }else{ %>
+<div class="blog-article-list">
+<% posts.forEach(post=>{ const isLive=post.status==='published'||(post.status==='scheduled'&&post.publishAt&&Date.parse(post.publishAt)<=blogNow); const isScheduled=post.status==='scheduled'&&post.publishAt&&Date.parse(post.publishAt)>blogNow; const statusLabel=isLive?'Published':isScheduled?'Scheduled':'Draft'; const scheduleLabel=isScheduled?new Date(post.publishAt).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Auckland'})+(new Date(post.publishAt).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',timeZoneName:'short'}).match(/[A-Z]{2,5}$/)||['NZ time'])[0]:' '; %>
+<article class="blog-article-card">
+<div>
+<a class="blog-article-title" href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>"><%= post.title %></a>
+<span class="blog-article-slug">/blog/<%= post.slug %></span>
+<div class="blog-article-meta"><span class="blog-status <%= isLive?'blog-status--published':isScheduled?'blog-status--scheduled':'blog-status--draft' %>"><%= statusLabel %></span><% if(isScheduled){ %><span class="blog-schedule-time">Publishes <%= new Date(post.publishAt).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Auckland'}) %> (NZ time)</span><% } %></div>
+</div>
+<div class="blog-card-actions">
+<a href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>">Edit</a>
+<% if(isLive){ %><a href="/blog/<%= encodeURIComponent(post.slug) %>" target="_blank" rel="noopener">View ↗</a><% } %>
+<form method="post" action="/admin/blog/delete" onsubmit="return confirm('Delete this article and its comments?')"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= post.id %>"><button class="blog-delete" type="submit">Delete</button></form>
+</div>
+</article>
+<% }) %>
+</div><% } %>
+</section>
 <section class="admin-panel" id="comments"><h2>Comment moderation</h2><% const pending=comments.filter(c=>c.status==='pending'); %><% if(!pending.length){ %><p>No comments waiting for review.</p><% } %><% pending.forEach(comment=>{ const post=posts.find(p=>p.id===comment.postId); %><article style="border-bottom:1px solid #ddd;padding:1rem 0"><p><strong><%= comment.name %></strong> · <%= comment.email %> · <%= post?post.title:'Article removed' %></p><p style="white-space:pre-wrap"><%= comment.body %></p><div class="blog-actions"><form method="post" action="/admin/blog/comment"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= comment.id %>"><input type="hidden" name="action" value="approve"><button type="submit">Approve</button></form><form method="post" action="/admin/blog/comment"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= comment.id %>"><input type="hidden" name="action" value="reject"><button type="submit">Reject</button></form></div></article><% }) %></section>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
