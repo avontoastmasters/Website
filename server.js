@@ -1704,7 +1704,7 @@ app.post('/admin/notifications', requireAdmin, (req, res) => {
 });
 app.get('/admin/blog', requireAdmin, (req,res) => {
   const data=readBlogData();
-  res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:'',reqQueryImported:req.query.imported!==undefined?Math.max(0,Number(req.query.imported)||0):null,reqQuerySkipped:Math.max(0,Number(req.query.skipped)||0)});
+  res.render('admin/blog',{username:req.adminSession.username,role:req.adminSession.role,csrf:req.adminSession.csrf,posts:data.posts.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))),comments:data.comments.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),editing:data.posts.find(p=>p.id===req.query.edit)||null,saved:req.query.saved==='1',error:'',reqQueryImported:req.query.imported!==undefined?Math.max(0,Number(req.query.imported)||0):null,reqQuerySkipped:Math.max(0,Number(req.query.skipped)||0),reqQueryDeleted:Math.max(0,Number(req.query.deleted)||0)});
 });
 const blogImportUpload = multer({
   storage: multer.memoryStorage(),
