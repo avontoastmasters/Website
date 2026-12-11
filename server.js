@@ -1787,6 +1787,21 @@ app.post('/admin/blog/save', requireAdmin, (req,res) => {
   const i=data.posts.findIndex(p=>p.id===id); if(i>=0)data.posts[i]=post;else data.posts.unshift(post);
   writeBlogData(data); res.redirect(303,'/admin/blog?saved=1');
 });
+app.post('/admin/blog/delete-selected', requireAdmin, (req,res) => {
+  if(!validCsrf(req,res)) return;
+  const submitted = Array.isArray(req.body.ids) ? req.body.ids : (req.body.ids ? [req.body.ids] : []);
+  const ids = [...new Set(submitted.map(id => cleanText(id, 80)).filter(Boolean))];
+  if (!ids.length || ids.length > 100) return res.status(400).send('Select between 1 and 100 articles to delete.');
+  const data = readBlogData();
+  const selected = new Set(ids);
+  const before = data.posts.length;
+  data.posts = data.posts.filter(post => !selected.has(post.id));
+  const deleted = before - data.posts.length;
+  if (!deleted) return res.status(404).send('None of the selected articles could be found.');
+  data.comments = data.comments.filter(comment => !selected.has(comment.postId));
+  writeBlogData(data);
+  res.redirect(303, '/admin/blog?deleted=' + deleted);
+});
 app.post('/admin/blog/delete', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
   const data=readBlogData(),id=cleanText(req.body.id,80);
