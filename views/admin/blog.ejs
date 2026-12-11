@@ -134,13 +134,24 @@ const blogDrafts=posts.filter(p=>p.status==='draft').length;
 <div class="blog-stat"><strong><%= blogDrafts %></strong><span>Drafts</span></div>
 </div>
 <% if(!posts.length){ %><div class="blog-empty"><strong>No articles yet.</strong><p>Write your first article using the editor above.</p></div><% }else{ %>
+<form id="blog-bulk-delete-form" method="post" action="/admin/blog/delete-selected" onsubmit="const count=document.querySelectorAll('.blog-select-article:checked').length;return count>0&&confirm('Permanently delete '+count+' selected article(s) and their comments? This cannot be undone.')">
+<input type="hidden" name="csrf" value="<%= csrf %>">
+<div class="blog-bulk-toolbar" style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:0 0 1rem;padding:.8rem;background:#f5f8f9;border:1px solid #d9e1e4;border-radius:8px">
+<label style="display:flex;align-items:center;gap:.45rem;font-weight:700"><input type="checkbox" id="blog-select-all"> Select all articles</label>
+<button class="admin-button blog-bulk-delete-button" id="blog-bulk-delete-button" type="submit" disabled>Delete selected</button>
+<span class="blog-editor-help" id="blog-selection-count" aria-live="polite">No articles selected</span>
+</div>
+</form>
 <div class="blog-article-list">
 <% posts.forEach(post=>{ const isLive=post.status==='published'||(post.status==='scheduled'&&post.publishAt&&Date.parse(post.publishAt)<=blogNow); const isScheduled=post.status==='scheduled'&&post.publishAt&&Date.parse(post.publishAt)>blogNow; const statusLabel=isLive?'Published':isScheduled?'Scheduled':'Draft'; const scheduleLabel=isScheduled?new Date(post.publishAt).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Auckland'})+(new Date(post.publishAt).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',timeZoneName:'short'}).match(/[A-Z]{2,5}$/)||['NZ time'])[0]:' '; %>
 <article class="blog-article-card">
+<div style="display:flex;align-items:flex-start;gap:.7rem">
+<input class="blog-select-article" type="checkbox" name="ids" value="<%= post.id %>" form="blog-bulk-delete-form" aria-label="Select <%= post.title %> for bulk deletion" style="margin-top:.35rem;width:18px;height:18px;flex:0 0 auto">
 <div>
 <a class="blog-article-title" href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>"><%= post.title %></a>
 <span class="blog-article-slug">/blog/<%= post.slug %></span>
 <div class="blog-article-meta"><span class="blog-status <%= isLive?'blog-status--published':isScheduled?'blog-status--scheduled':'blog-status--draft' %>"><%= statusLabel %></span><% if(isScheduled){ %><span class="blog-schedule-time">Publishes <%= new Date(post.publishAt).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Auckland'}) %> (NZ time)</span><% } %></div>
+</div>
 </div>
 <div class="blog-card-actions">
 <a href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>">Edit</a>
@@ -154,6 +165,28 @@ const blogDrafts=posts.filter(p=>p.status==='draft').length;
 </section>
 <section class="admin-panel" id="comments"><h2>Comment moderation</h2><% const pending=comments.filter(c=>c.status==='pending'); %><% if(!pending.length){ %><p>No comments waiting for review.</p><% } %><% pending.forEach(comment=>{ const post=posts.find(p=>p.id===comment.postId); %><article style="border-bottom:1px solid #ddd;padding:1rem 0"><p><strong><%= comment.name %></strong> · <%= comment.email %> · <%= post?post.title:'Article removed' %></p><p style="white-space:pre-wrap"><%= comment.body %></p><div class="blog-actions"><form method="post" action="/admin/blog/comment"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= comment.id %>"><input type="hidden" name="action" value="approve"><button type="submit">Approve</button></form><form method="post" action="/admin/blog/comment"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= comment.id %>"><input type="hidden" name="action" value="reject"><button type="submit">Reject</button></form></div></article><% }) %></section>
 </section></main>
+<script>
+(() => {
+  const selectAll = document.getElementById('blog-select-all');
+  const checks = [...document.querySelectorAll('.blog-select-article')];
+  const button = document.getElementById('blog-bulk-delete-button');
+  const countLabel = document.getElementById('blog-selection-count');
+  if (!selectAll || !button || !countLabel) return;
+  const update = () => {
+    const selected = checks.filter(box => box.checked).length;
+    button.disabled = selected === 0;
+    countLabel.textContent = selected ? selected + ' article(s) selected' : 'No articles selected';
+    selectAll.checked = checks.length > 0 && selected === checks.length;
+    selectAll.indeterminate = selected > 0 && selected < checks.length;
+  };
+  selectAll.addEventListener('change', () => {
+    checks.forEach(box => { box.checked = selectAll.checked; });
+    update();
+  });
+  checks.forEach(box => box.addEventListener('change', update));
+  update();
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script>
 (() => {
