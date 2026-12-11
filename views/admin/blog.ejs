@@ -144,6 +144,7 @@ const blogDrafts=posts.filter(p=>p.status==='draft').length;
 </div>
 <div class="blog-card-actions">
 <a href="/admin/blog?edit=<%= encodeURIComponent(post.id) %>">Edit</a>
+<a href="/admin/blog/preview/<%= encodeURIComponent(post.id) %>" target="_blank" rel="noopener">Preview ↗</a>
 <% if(isLive){ %><a href="/blog/<%= encodeURIComponent(post.slug) %>" target="_blank" rel="noopener">View ↗</a><% } %>
 <form method="post" action="/admin/blog/delete" onsubmit="return confirm('Delete this article and its comments?')"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= post.id %>"><button class="blog-delete" type="submit">Delete</button></form>
 </div>
