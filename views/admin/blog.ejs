@@ -29,6 +29,33 @@
 <section class="admin-content">
 <h1>Blog manager</h1>
 <p class="admin-muted">Create polished club articles, member stories and speaking tips.</p>
+<% if(reqQueryImported){ %><p class="admin-alert admin-alert--success" role="status">Imported <%= reqQueryImported %> article(s). Skipped <%= reqQuerySkipped %> duplicate slug(s).</p><% } %>
+<section class="admin-panel" id="bulk-import">
+<h2>Bulk import articles</h2>
+<p>Upload one JSON file to add up to 50 articles at once. Articles are added as scheduled by default; existing articles are never overwritten. Articles with duplicate URL slugs are skipped.</p>
+<form method="post" action="/admin/blog/import" enctype="multipart/form-data" class="blog-editor">
+<input type="hidden" name="csrf" value="<%= csrf %>">
+<label>Blog article JSON file<input type="file" name="blogFile" accept=".json,application/json" required></label>
+<p class="blog-editor-help">Each article needs <code>title</code>, <code>body</code> (HTML), and a future <code>publishAt</code> value such as <code>2027-01-14T18:30</code>. Optional fields: <code>slug</code>, <code>excerpt</code>, <code>metaTitle</code>, <code>metaDescription</code>, <code>primaryKeyword</code>, <code>secondaryKeywords</code>. Use <code>status: "draft"</code> to import a private draft; otherwise it is scheduled.</p>
+<button class="admin-button" type="submit">Import articles →</button>
+</form>
+<details style="margin-top:.8rem"><summary>View JSON format example</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f9;padding:1rem;border-radius:6px">{
+  "posts": [
+    {
+      "title": "Example article title",
+      "slug": "example-article-title",
+      "excerpt": "A short article summary.",
+      "metaTitle": "Example article | Avon Toastmasters",
+      "metaDescription": "A helpful description for search results.",
+      "primaryKeyword": "Toastmasters Christchurch",
+      "secondaryKeywords": ["public speaking", "confidence"],
+      "status": "scheduled",
+      "publishAt": "2027-01-14T18:30",
+      "body": "&lt;h2&gt;Introduction&lt;/h2&gt;&lt;p&gt;Your article content goes here...&lt;/p&gt;"
+    }
+  ]
+}</pre></details>
+</section>
 <% if(saved){ %><p class="admin-alert admin-alert--success" role="status">Changes saved.</p><% } %>
 <% if(error){ %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
 <section class="admin-panel">
