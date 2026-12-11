@@ -833,6 +833,14 @@ app.get('/blog', (req,res) => {
   const posts = blogPublicPosts();
   res.render('blog/index',{posts,blogDate,blogDateTime,announcement:getPublicAnnouncement(),notice:req.query.comment==='sent'?'Thanks—your comment has been submitted and will appear after moderation.':''});
 });
+app.get('/admin/blog/preview/:id', requireAdmin, (req,res) => {
+  const data=readBlogData();
+  const post=data.posts.find(item => item.id === req.params.id);
+  if (!post) return res.status(404).send('Blog article not found.');
+  post.body=sanitiseBlogHtml(post.body);
+  res.set('Cache-Control','no-store');
+  res.render('blog/post',{post,comments:[],blogDate,blogDateTime,announcement:getPublicAnnouncement(),error:'',notice:'',preview:true});
+});
 app.get('/blog/:slug', (req,res,next) => {
   const data=readBlogData(), post=data.posts.find(p=>p.slug===req.params.slug && blogPostIsPublic(p));
   if (!post) return next();
