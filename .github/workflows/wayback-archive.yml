@@ -37,6 +37,14 @@ jobs:
 
             # A healthy backend alone is not enough: the public homepage must
             # also look like the real club site, not a maintenance/holding page.
+            # The site's actual maintenance template has a stable body marker.
+            # Check this before generic club branding, because the maintenance page
+            # also contains the words Avon Toastmasters.
+            if grep -Eiq 'class=["\x27]maintenance-page["\x27]' <<< "$homepage"; then
+              echo "::warning::The site's maintenance template is active. Skipping Wayback archiving."
+              exit 1
+            fi
+
             if ! grep -Eiq 'Avon[[:space:]]+Toastmasters' <<< "$homepage"; then
               echo "Homepage does not contain the expected Avon Toastmasters content."
               echo "Skipping this archive run to avoid capturing a maintenance or holding page."
