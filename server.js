@@ -507,13 +507,19 @@ app.get('/sitemap.xml', (req, res) => {
     const latestBlogChange = publicBlogPosts.reduce((latest, post) => {
       const value = post.updatedAt || post.publishedAt || post.publishAt || post.createdAt || '';
       const date = String(value).slice(0, 10);
-      return /^\d{4}-\\d{2}-\\d{2}$/.test(date) && date > latest ? date : latest;
+      const validDate = date.length === 10 && date[4] === '-' && date[7] === '-';
+      return validDate && date > latest ? date : latest;
     }, '');
     if (latestBlogChange) {
-      xml = xml.replace(
-        /(<loc>https:\\/\\/toastmasters\\.net\\.nz\\/blog<\\/loc>\\s*<lastmod>)[^<]*(<\\/lastmod>)/,
-        `$1${escapeXml(latestBlogChange)}$2`
-      );
+      const blogListingLoc = '<loc>https://toastmasters.net.nz/blog</loc>';
+      const blogListingIndex = xml.indexOf(blogListingLoc);
+      if (blogListingIndex >= 0) {
+        const lastmodStart = xml.indexOf('<lastmod>', blogListingIndex);
+        const lastmodEnd = xml.indexOf('</lastmod>', lastmodStart);
+        if (lastmodStart >= 0 && lastmodEnd >= 0) {
+          xml = xml.slice(0, lastmodStart + 9) + escapeXml(latestBlogChange) + xml.slice(lastmodEnd);
+        }
+      }
     }
 
     const blogUrls = publicBlogPosts.map(post => {
@@ -521,7 +527,7 @@ app.get('/sitemap.xml', (req, res) => {
       const lastmod = String(value).slice(0, 10);
       return ['  <url>', `    <loc>https://toastmasters.net.nz/blog/${encodeURIComponent(post.slug)}</loc>`,
         `    <lastmod>${escapeXml(lastmod)}</lastmod>`, '    <changefreq>monthly</changefreq>',
-        '    <priority>0.5</priority>', '  </url>'].join('\n');
+        '    <priority>0.5</priority>', '  </url>'].join('\\n');
     });
     const dynamicUrls = [...eventUrls, ...blogUrls];
     if (dynamicUrls.length && xml.includes('</urlset>')) {
