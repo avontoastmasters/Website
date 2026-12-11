@@ -1701,6 +1701,10 @@ app.get('/admin/blog', requireAdmin, (req,res) => {
 app.post('/admin/blog/save', requireAdmin, (req,res) => {
   if(!validCsrf(req,res)) return;
   const data=readBlogData(),id=cleanText(req.body.id,80)||crypto.randomUUID(),title=cleanText(req.body.title,140),slug=blogSlug(req.body.slug||title),excerpt=cleanMultilineText(req.body.excerpt,300),body=sanitiseBlogHtml(req.body.body);
+  const metaTitle=cleanText(req.body.metaTitle,60);
+  const metaDescription=cleanMultilineText(req.body.metaDescription,160);
+  const primaryKeyword=cleanText(req.body.primaryKeyword,100);
+  const secondaryKeywords=[...new Set(String(req.body.secondaryKeywords||'').split(',').map(value=>cleanText(value,80)).filter(Boolean))].slice(0,10);
   const requestedStatus=req.body.status==='published'?'published':req.body.status==='scheduled'?'scheduled':'draft';
   const publishAt=requestedStatus==='scheduled'?nzLocalDateTimeToIso(req.body.publishAt):'';
   if(title.length<4||slug.length<3||body.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().length<30) return res.status(400).send('Add a title, a valid URL slug, and an article of at least 30 characters.');
@@ -1708,7 +1712,7 @@ app.post('/admin/blog/save', requireAdmin, (req,res) => {
   if(data.posts.some(p=>p.id!==id&&p.slug===slug)) return res.status(400).send('That blog URL is already in use.');
   const old=data.posts.find(p=>p.id===id),now=new Date().toISOString();
   const status=requestedStatus;
-  const post={id,title,slug,excerpt,body,status,publishAt,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):status==='scheduled'?publishAt:''};
+  const post={id,title,slug,excerpt,body,metaTitle,metaDescription,primaryKeyword,secondaryKeywords,status,publishAt,createdAt:old?.createdAt||now,updatedAt:now,publishedAt:status==='published'?(old?.publishedAt||now):status==='scheduled'?publishAt:''};
   const i=data.posts.findIndex(p=>p.id===id); if(i>=0)data.posts[i]=post;else data.posts.unshift(post);
   writeBlogData(data); res.redirect(303,'/admin/blog?saved=1');
 });
