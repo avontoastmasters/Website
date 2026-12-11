@@ -30,6 +30,7 @@
 <h1>Blog manager</h1>
 <p class="admin-muted">Create polished club articles, member stories and speaking tips.</p>
 <% if(reqQueryImported){ %><p class="admin-alert admin-alert--success" role="status">Imported <%= reqQueryImported %> article(s). Skipped <%= reqQuerySkipped %> duplicate slug(s).</p><% } %>
+<% if(reqQueryDeleted){ %><p class="admin-alert admin-alert--success" role="status">Deleted <%= reqQueryDeleted %> selected article(s) and their comments.</p><% } %>
 <section class="admin-panel" id="bulk-import">
 <h2>Bulk import articles</h2>
 <p>Upload one JSON file to add up to 50 articles at once. Articles are added as scheduled by default; existing articles are never overwritten. Articles with duplicate URL slugs are skipped.</p>
