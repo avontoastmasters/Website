@@ -1,0 +1,124 @@
+name: Archive website with the Wayback Machine
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    # Weekly on Sunday at 01:00 UTC (afternoon in New Zealand during daylight time).
+    - cron: "0 1 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wayback-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: Submit live pages to the Internet Archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wait for the live website to be ready
+        shell: bash
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error --max-time 15 https://toastmasters.net.nz/healthz >/dev/null; then
+              echo "The live website health check passed."
+              exit 0
+            fi
+            echo "Website not ready yet (attempt ${attempt}/30); waiting 20 seconds."
+            sleep 20
+          done
+          echo "::error::The live website did not pass its health check."
+          exit 1
+
+      - name: Get public URLs from sitemap
+        id: urls
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          sitemap = "https://toastmasters.net.nz/sitemap.xml"
+          request = urllib.request.Request(
+              sitemap,
+              headers={"User-Agent": "AvonToastmasters-WaybackArchiver/1.0"}
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              root = ET.fromstring(response.read())
+
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = []
+          for node in root.findall(".//sm:loc", ns):
+              url = (node.text or "").strip()
+              if url.startswith("https://toastmasters.net.nz/") and url not in urls:
+                  urls.append(url)
+
+          # Prioritise the homepage and key club pages, then include sitemap URLs
+          # (including published blog articles and event pages).
+          priority = [
+              "https://toastmasters.net.nz/",
+              "https://toastmasters.net.nz/about",
+              "https://toastmasters.net.nz/meetings",
+              "https://toastmasters.net.nz/events",
+              "https://toastmasters.net.nz/visit",
+              "https://toastmasters.net.nz/join",
+              "https://toastmasters.net.nz/benefits",
+              "https://toastmasters.net.nz/experience",
+              "https://toastmasters.net.nz/faq",
+              "https://toastmasters.net.nz/blog",
+          ]
+          ordered = []
+          for url in priority + urls:
+              if url in urls and url not in ordered:
+                  ordered.append(url)
+
+          # Keep each run manageable and avoid overwhelming the public archive service.
+          ordered = ordered[:30]
+          with open("wayback-urls.txt", "w", encoding="utf-8") as output:
+              output.write("\n".join(ordered) + "\n")
+
+          print(f"Prepared {len(ordered)} URLs from the live sitemap.")
+          PY
+
+      - name: Submit pages to Wayback Machine
+        shell: bash
+        run: |
+          set +e
+          total=0
+          accepted=0
+          failed=0
+
+          while IFS= read -r url; do
+            [ -z "$url" ] && continue
+            total=$((total + 1))
+            echo "Submitting: $url"
+
+            code=$(curl --location --silent --show-error \
+              --output /tmp/wayback-response.txt \
+              --write-out "%{http_code}" \
+              --max-time 120 \
+              --retry 1 \
+              --retry-delay 5 \
+              "https://web.archive.org/save/$url")
+            result=$?
+
+            if [ "$result" -eq 0 ] && [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+              accepted=$((accepted + 1))
+              echo "Request accepted (HTTP $code)."
+            else
+              failed=$((failed + 1))
+              echo "::warning::Submission response was inconclusive for $url (curl=$result, HTTP=$code)."
+            fi
+
+            # Be considerate of the Internet Archive's public service.
+            sleep 5
+          done < wayback-urls.txt
+
+          echo "Finished: $accepted of $total requests returned a successful HTTP response; $failed were unsuccessful or inconclusive."
+          echo "A successful response means the request was accepted, not that a permanent capture is guaranteed."
