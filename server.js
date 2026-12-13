@@ -745,10 +745,18 @@ function blogSlug(value) {
 }
 function blogPostIsPublic(post, now = Date.now()) {
   if (!post || !post.title || !post.slug) return false;
-  if (post.status === 'published') return true;
-  if (post.status !== 'scheduled' || !post.publishAt) return false;
-  const publishTime = Date.parse(post.publishAt);
-  return Number.isFinite(publishTime) && publishTime <= now;
+  if (!['published', 'scheduled'].includes(post.status)) return false;
+
+  // Never expose a post before its intended publication time, even if it was
+  // accidentally saved with status="published" instead of "scheduled".
+  const publicationDate = post.publishAt || post.publishedAt;
+  if (post.status === 'scheduled' && !publicationDate) return false;
+  if (publicationDate) {
+    const publishTime = Date.parse(publicationDate);
+    if (!Number.isFinite(publishTime) || publishTime > now) return false;
+  }
+
+  return post.status === 'published' || Boolean(publicationDate);
 }
 function blogPostTimestamp(post) {
   const value = post.publishedAt || post.publishAt || post.createdAt || post.updatedAt || '';
