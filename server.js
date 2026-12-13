@@ -749,14 +749,14 @@ function blogPostIsPublic(post, now = Date.now()) {
 
   // Never expose a post before its intended publication time, even if it was
   // accidentally saved with status="published" instead of "scheduled".
-  const publicationDate = post.publishAt || post.publishedAt;
-  if (post.status === 'scheduled' && !publicationDate) return false;
-  if (publicationDate) {
+  const publicationDates = [post.publishAt, post.publishedAt].filter(Boolean);
+  if (post.status === 'scheduled' && !post.publishAt) return false;
+  for (const publicationDate of publicationDates) {
     const publishTime = Date.parse(publicationDate);
     if (!Number.isFinite(publishTime) || publishTime > now) return false;
   }
 
-  return post.status === 'published' || Boolean(publicationDate);
+  return post.status === 'published' || Boolean(post.publishAt);
 }
 function blogPostTimestamp(post) {
   const value = post.publishedAt || post.publishAt || post.createdAt || post.updatedAt || '';
