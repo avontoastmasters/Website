@@ -39,6 +39,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
       form.reset();
       if (window.turnstile) window.turnstile.reset();
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'generate_lead',
+        form_name: 'guest_visit_enquiry',
+        page_location: window.location.href
+      });
+      window.dataLayer.push({
+        event: 'guest_visit_enquiry_submitted',
+        form_name: 'guest_visit_enquiry',
+        page_path: window.location.pathname
+      });
       status.textContent = result.message;
       status.classList.add('is-success');
     } catch (error) {
