@@ -2518,6 +2518,7 @@ const pages = {
   '/join': 'join',
   '/meetings': 'meetings',
   '/visit': 'visit',
+  '/free-visit': 'free-visit',
   '/public-speaking-christchurch': 'public-speaking-christchurch'
 };
 
