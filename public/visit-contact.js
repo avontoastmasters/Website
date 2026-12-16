@@ -40,14 +40,16 @@ document.addEventListener('DOMContentLoaded', () => {
       form.reset();
       if (window.turnstile) window.turnstile.reset();
       window.dataLayer = window.dataLayer || [];
+      const isGuestVisit = window.location.pathname === '/free-visit';
+      const formName = isGuestVisit ? 'guest_visit_enquiry' : 'general_contact';
       window.dataLayer.push({
         event: 'generate_lead',
-        form_name: 'guest_visit_enquiry',
-        page_location: window.location.href
+        form_name: formName,
+        page_path: window.location.pathname
       });
       window.dataLayer.push({
-        event: 'guest_visit_enquiry_submitted',
-        form_name: 'guest_visit_enquiry',
+        event: isGuestVisit ? 'guest_visit_enquiry_submitted' : 'contact_form_submitted',
+        form_name: formName,
         page_path: window.location.pathname
       });
       status.textContent = result.message;
