@@ -1630,3 +1630,11 @@ h1,h2,h3,.brand-copy strong,.brand-copy>span{font-family:"Montserrat",sans-serif
     justify-content: center;
   }
 }
+
+
+/* Make telephone links distinguishable without relying on colour alone. */
+a[href^="tel:"] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
