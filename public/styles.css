@@ -137,7 +137,7 @@ p{max-width:75ch}
 .next-meeting-intro{max-width:570px;color:#d7e3e7;font-size:1.08rem}
 .next-meeting-meta{display:flex;flex-direction:column;gap:7px;margin:25px 0;color:#dce8eb;font-size:.94rem}
 .next-meeting-date{font:700 1.35rem var(--tm-heading-font);color:#fff}
-.next-meeting-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.next-meeting-actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px}
 .next-parking-link{color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .countdown-card{background:#fff;color:var(--ink);padding:clamp(24px,4vw,38px);box-shadow:12px 12px 0 var(--gold);min-width:0}
 .countdown-label{font:800 .68rem var(--tm-heading-font);letter-spacing:.13em;color:var(--maroon);margin-bottom:25px}
@@ -1637,4 +1637,72 @@ a[href^="tel:"] {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* Avon venue and visitor parking photographs */
+.venue-photo-section .section-head{align-items:end}
+.venue-photo{margin:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(21,42,54,.07)}
+.venue-photo img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover}
+.venue-photo figcaption{padding:12px 16px;color:var(--muted);font-size:.84rem}
+.parking-photo-heading{display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:end;margin:58px 0 22px}
+.parking-photo-heading h2{margin-bottom:0}
+.parking-photo-heading>p{color:#52656d}
+.parking-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.parking-photo-grid .venue-photo img{height:310px;object-fit:cover}
+.parking-directions{margin:24px 0 0}
+.meetings-venue-layout{display:grid;grid-template-columns:.85fr 1.15fr;gap:48px;align-items:center}
+.meetings-venue-layout>div>p:not(.eyebrow){color:#52656d}
+.meetings-venue-layout .venue-photo img{max-height:390px;object-fit:cover}
+@media(max-width:700px){
+ .parking-photo-heading,.meetings-venue-layout{grid-template-columns:1fr;gap:18px}
+ .parking-photo-heading{margin-top:42px}
+ .parking-photo-grid{grid-template-columns:1fr;gap:16px}
+ .parking-photo-grid .venue-photo img{height:auto;max-height:360px}
+}
+
+/* Site-wide image hover polish */
+.venue-photo img,
+.hero-photo img,
+.event-card img {
+  transition: transform 650ms cubic-bezier(.2,.7,.2,1);
+}
+
+.venue-photo:hover img,
+.hero-photo:hover img,
+.event-card:hover img {
+  transform: scale(1.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-photo img,
+  .hero-photo img,
+  .event-card img {
+    transition: none !important;
+  }
+
+  .venue-photo:hover img,
+  .hero-photo:hover img,
+  .event-card:hover img {
+    transform: none;
+  }
+}
+
+/* Benefits audience cards: readable category labels */
+.benefits-audience .tiles article > span {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--blue);
+  font: 800 .72rem/1.4 "DM Sans", sans-serif;
+  letter-spacing: .1em;
+  text-align: left;
+  margin: 0 0 15px;
+}
+
+.benefits-audience .tiles article > h3 {
+  margin: 0 0 10px;
 }

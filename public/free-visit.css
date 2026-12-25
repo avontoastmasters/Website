@@ -1,1 +1,384 @@
 .free-visit-page .page-hero{padding:clamp(58px,7vw,88px) 0}.free-visit-page .page-hero .lead{max-width:780px}.free-visit-hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.free-visit-outline{border:1px solid #ffffff80;color:#fff}.free-visit-reassurance{background:#772432;color:#fff}.free-visit-reassurance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:25px 0}.free-visit-reassurance-grid>div{display:flex;flex-direction:column;gap:3px;padding:5px 18px;border-right:1px solid #ffffff45}.free-visit-reassurance-grid>div:last-child{border:0}.free-visit-reassurance-grid strong{color:#f2df74;font:800 1rem Montserrat,sans-serif;letter-spacing:.08em}.free-visit-reassurance-grid span{font-size:.92rem;color:#fff}.free-visit-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.75fr);gap:65px;align-items:start}.free-visit-content>p:not(.eyebrow){color:#536770;line-height:1.8}.free-visit-steps{display:grid;gap:0;margin:34px 0}.free-visit-steps article{display:grid;grid-template-columns:52px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid #dce4e5}.free-visit-steps article>span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#f2df74;color:#004165;font:800 1rem Montserrat,sans-serif}.free-visit-steps h3{margin:0 0 7px;color:#004165}.free-visit-steps p{margin:0;color:#5d7078}.free-visit-details{position:sticky;top:112px;padding:32px;background:#004165;color:#fff;border-radius:6px;box-shadow:10px 10px 0 #f2df74}.free-visit-details>.eyebrow{color:#f2df74}.free-visit-details>h2{font-size:1.8rem;margin-bottom:25px;color:#fff}.free-visit-detail-item{display:flex;flex-direction:column;gap:7px;padding:18px 0;border-top:1px solid #ffffff35}.free-visit-detail-item span{color:#f2df74;font-size:.72rem;font-weight:800;letter-spacing:.13em}.free-visit-detail-item strong{line-height:1.65}.free-visit-details .arrow-link{color:#f2df74}.free-visit-contact{margin-top:30px;padding-top:25px;border-top:1px solid #ffffff35}.free-visit-contact .eyebrow{color:#f2df74;margin-bottom:10px}.free-visit-contact h3{margin-bottom:9px;color:#fff}.free-visit-contact p:not(.eyebrow){color:#e2edf0;line-height:1.7}.free-visit-contact a{color:#fff;font-weight:800;text-decoration:underline;text-decoration-color:#f2df74;text-underline-offset:4px}.free-visit-form-wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:65px;align-items:start}.free-visit-form-wrap>.contact-form-card{margin:0}.free-visit-form-wrap>div>p:not(.eyebrow){color:#536770;line-height:1.8}.free-visit-page .contact-form{gap:16px}.free-visit-page .contact-field textarea{min-height:120px}.free-visit-page .contact-form-card h2{font-size:2rem}@media(max-width:850px){.free-visit-layout,.free-visit-form-wrap{grid-template-columns:1fr;gap:38px}.free-visit-details{position:static}.free-visit-reassurance-grid{gap:8px}.free-visit-reassurance-grid>div{padding:5px 10px}}@media(max-width:600px){.free-visit-reassurance-grid{grid-template-columns:1fr;gap:0;padding:12px 0}.free-visit-reassurance-grid>div{padding:12px 0;border-right:0;border-bottom:1px solid #ffffff35}.free-visit-reassurance-grid>div:last-child{border-bottom:0}.free-visit-hero-actions{flex-direction:column}.free-visit-hero-actions .btn{justify-content:center;width:100%}.free-visit-details{padding:26px 22px}.free-visit-form-wrap{gap:25px}}
+/* =========================================================
+   FREE VISIT PAGE – MODERN RESPONSIVE REDESIGN
+   ========================================================= */
+
+.free-visit-page {
+  overflow: clip;
+}
+
+.free-visit-page .free-visit-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(65px, 8vw, 110px) 0;
+  background:
+    radial-gradient(circle at 85% 20%, #ffffff12 0 140px, transparent 141px),
+    linear-gradient(120deg, #00334e, #004165 65%, #153e50);
+}
+
+.free-visit-hero:after {
+  content: "";
+  position: absolute;
+  width: 480px;
+  height: 480px;
+  right: -220px;
+  bottom: -300px;
+  border: 1px solid #ffffff20;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.free-visit-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(290px, .8fr);
+  gap: clamp(35px, 6vw, 85px);
+  align-items: center;
+}
+
+.free-visit-hero-copy .eyebrow {
+  color: var(--gold);
+}
+
+.free-visit-hero-copy h1 {
+  max-width: 760px;
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
+  line-height: 1.04;
+}
+
+.free-visit-hero-copy h1 em {
+  color: var(--gold);
+}
+
+.free-visit-hero-copy .lead {
+  max-width: 650px;
+  color: #e0eaee;
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+}
+
+.free-visit-hero-actions {
+  gap: 14px;
+}
+
+.free-visit-hero-actions .btn {
+  min-height: 54px;
+  justify-content: center;
+}
+
+.free-visit-hero-actions .btn-gold {
+  box-shadow: 0 8px 22px #00000020;
+}
+
+.free-visit-outline:hover {
+  background: #ffffff15;
+  color: #fff;
+}
+
+.free-visit-hero-card {
+  position: relative;
+  padding: clamp(28px, 3vw, 40px);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: 16px 18px 0 #f2df74;
+}
+
+.free-visit-card-label {
+  color: var(--maroon);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.free-visit-card-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 25px 0 20px;
+  border-radius: 50%;
+  background: #f2df74;
+  color: #004165;
+  font-size: 1.7rem;
+}
+
+.free-visit-hero-card h2 {
+  color: var(--blue);
+  font-size: clamp(1.65rem, 2.5vw, 2.2rem);
+  line-height: 1.2;
+}
+
+.free-visit-card-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+}
+
+.free-visit-card-detail span {
+  color: var(--maroon);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.free-visit-card-detail strong {
+  color: #344e59;
+  font-size: .95rem;
+}
+
+.free-visit-hero-card > a {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--blue);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.free-visit-hero-card > a:hover {
+  color: var(--maroon);
+}
+
+.free-visit-reassurance {
+  position: relative;
+  z-index: 2;
+}
+
+.free-visit-reassurance-grid > div {
+  padding: 12px 22px;
+}
+
+.free-visit-reassurance-grid strong {
+  font-size: 1.05rem;
+}
+
+.free-visit-reassurance-grid span {
+  line-height: 1.5;
+}
+
+.free-visit-content {
+  min-width: 0;
+}
+
+.free-visit-steps {
+  gap: 13px;
+}
+
+.free-visit-steps article {
+  padding: 23px 20px;
+  border: 1px solid #e3e9e9;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 5px 20px #102f4008;
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.free-visit-steps article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 13px 30px #102f4012;
+}
+
+.free-visit-steps article > span {
+  flex-shrink: 0;
+}
+
+.free-visit-details {
+  border-radius: 10px;
+  box-shadow: 9px 10px 0 var(--gold), 0 12px 35px #102f4010;
+}
+
+.free-visit-page .venue-photo {
+  border-radius: 11px;
+  box-shadow: 0 10px 30px #102f4010;
+}
+
+.free-visit-page .venue-photo img {
+  transition: transform .65s cubic-bezier(.2,.7,.2,1);
+}
+
+.free-visit-page .venue-photo:hover img {
+  transform: scale(1.035);
+}
+
+.free-visit-page .venue-photo {
+  background: #fff;
+}
+
+.free-visit-page .parking-photo-grid {
+  gap: 26px;
+}
+
+.free-visit-page .parking-photo-heading {
+  margin-top: 65px;
+}
+
+.free-visit-page #guest-enquiry {
+  scroll-margin-top: 105px;
+  padding: clamp(65px, 8vw, 100px) 0;
+}
+
+.free-visit-form-wrap {
+  gap: clamp(35px, 6vw, 80px);
+}
+
+.free-visit-form-wrap > div {
+  position: sticky;
+  top: 120px;
+}
+
+.free-visit-page .contact-form-card {
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid #e2e9e9;
+  border-radius: 12px;
+  box-shadow: 0 16px 45px #102f4010;
+}
+
+.free-visit-page .contact-field input,
+.free-visit-page .contact-field select,
+.free-visit-page .contact-field textarea {
+  border-radius: 6px;
+}
+
+.free-visit-page .contact-submit {
+  width: 100%;
+  min-height: 54px;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+
+.free-visit-page .contact-submit:hover {
+  box-shadow: 0 8px 20px #00416525;
+}
+
+/* Scroll reveal animations */
+.has-reveal .free-visit-page .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity .65s ease,
+    transform .65s cubic-bezier(.2,.7,.2,1);
+}
+
+.has-reveal .free-visit-page .reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Tablet */
+@media(max-width:900px) {
+  .free-visit-hero-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+
+  .free-visit-hero-card {
+    padding: 26px;
+  }
+
+  .free-visit-form-wrap > div {
+    position: static;
+  }
+}
+
+/* Mobile */
+@media(max-width:650px) {
+  .free-visit-page .free-visit-hero {
+    padding: 58px 0 65px;
+  }
+
+  .free-visit-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 38px;
+  }
+
+  .free-visit-hero-copy h1 {
+    font-size: clamp(2.7rem, 12vw, 3.7rem);
+  }
+
+  .free-visit-hero-card {
+    margin: 0 7px 8px 0;
+    box-shadow: 8px 9px 0 var(--gold);
+  }
+
+  .free-visit-hero-actions {
+    flex-direction: column;
+  }
+
+  .free-visit-hero-actions .btn {
+    width: 100%;
+  }
+
+  .free-visit-steps article {
+    padding: 19px 15px;
+    grid-template-columns: 44px 1fr;
+    gap: 13px;
+  }
+
+  .free-visit-page .parking-photo-heading {
+    margin-top: 42px;
+  }
+
+  .free-visit-page .parking-photo-grid {
+    gap: 18px;
+  }
+
+  .free-visit-page .contact-form-card {
+    padding: 23px 18px;
+  }
+
+  .free-visit-page #guest-enquiry {
+    scroll-margin-top: 80px;
+  }
+}
+
+/* Respect device accessibility settings */
+@media(prefers-reduced-motion:reduce) {
+  .free-visit-page *,
+  .free-visit-page *:before,
+  .free-visit-page *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .has-reveal .free-visit-page .reveal,
+  .has-reveal .free-visit-page .reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Free Visit: balanced hero heading */
+.free-visit-hero-copy h1 {
+  max-width: none;
+  font-size: clamp(2.7rem, 4.2vw, 4rem);
+}
+
+.free-visit-hero-copy h1 .free-visit-heading-line {
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .free-visit-hero-copy h1 .free-visit-heading-line {
+    white-space: normal;
+  }
+}
+
+.free-visit-card-detail .free-visit-venue-link {
+  color: #004165;
+  text-decoration: underline;
+  text-decoration-color: #d5b947;
+  text-underline-offset: 4px;
+  transition: color .2s ease;
+}
+
+.free-visit-card-detail .free-visit-venue-link:hover {
+  color: #772432;
+}

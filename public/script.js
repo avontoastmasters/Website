@@ -44,11 +44,80 @@ document.addEventListener("DOMContentLoaded", () => {
     element.textContent = new Date().getFullYear();
   });
 
-  const revealItems = document.querySelectorAll(".reveal");
+  const revealSelectors = [
+    ".page-hero > .wrap",
+    ".heritage-inner",
+    ".section-head",
+    ".faq-intro",
+    ".visit-intro",
+    ".benefit-list > *",
+    ".tiles > *",
+    ".steps > *",
+    ".pathway-grid > *",
+    ".role-grid > *",
+    ".timeline > *",
+    ".faq > details",
+    ".visit-grid > *",
+    ".meeting-summary-item",
+    ".venue-photo",
+    ".meetings-venue-layout",
+    ".countdown-card",
+    ".events-calendar-shell",
+    ".events-visit-cta",
+    ".event-info-card",
+    ".event-detail-hero__content",
+    ".two-col > .copy",
+    ".callout > *",
+    ".benefits-real-life-grid > *",
+    ".free-visit-reassurance-grid > *",
+    ".free-visit-steps > *"
+  ];
+
+  const revealItems = new Set(document.querySelectorAll(".reveal"));
+
+  revealSelectors.forEach(selector => {
+    document.querySelectorAll(selector).forEach(element => revealItems.add(element));
+  });
+
+  const staggerSelectors = [
+    ".benefit-list > *",
+    ".tiles > *",
+    ".steps > *",
+    ".pathway-grid > *",
+    ".role-grid > *",
+    ".timeline > *",
+    ".faq > details",
+    ".visit-grid > *",
+    ".meeting-summary-item",
+    ".parking-photo-grid > *",
+    ".free-visit-reassurance-grid > *",
+    ".free-visit-steps > *"
+  ];
+
+  const staggerItems = new Set();
+
+  staggerSelectors.forEach(selector => {
+    document.querySelectorAll(selector).forEach(element => staggerItems.add(element));
+  });
+
+  const delays = new Map();
+
+  revealItems.forEach(element => {
+    element.classList.add("reveal");
+
+    if (staggerItems.has(element)) {
+      const parent = element.parentElement;
+      const index = delays.get(parent) || 0;
+      element.style.transitionDelay = `${(index % 4) * 90}ms`;
+      delays.set(parent, index + 1);
+    }
+  });
+
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if ("IntersectionObserver" in window && !reduceMotion && revealItems.length) {
+  if ("IntersectionObserver" in window && !reduceMotion && revealItems.size) {
     document.documentElement.classList.add("has-reveal");
+
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {

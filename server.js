@@ -580,6 +580,13 @@ app.post('/api/contact', async (req, res) => {
   const name = cleanText(body.name, 100);
   const email = cleanText(body.email, 254).toLowerCase();
   const phone = cleanText(body.phone, 40);
+
+  if (phone && !/^[0-9]+$/.test(phone)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter numbers only in the phone number field. Do not use letters, spaces or symbols.'
+    });
+  }
   const subject = cleanText(body.subject, 120);
   const message = cleanText(body.message, 5000);
   const token = cleanText(body['cf-turnstile-response'], 4096);
@@ -656,7 +663,7 @@ app.post('/api/contact', async (req, res) => {
     ).join('');
 
     await transporter.sendMail({
-      from: { name: 'Avon Toastmasters Website', address: smtpUser },
+      from: { name: 'Avon Toastmasters Website', address: 'contact@toastmasters.net.nz' },
       to: recipients,
       replyTo: { name, address: email },
       subject: 'New contact form enquiry – ' + subject,

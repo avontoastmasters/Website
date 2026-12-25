@@ -3,7 +3,7 @@ const eventTitle = event.title + ' | Avon Toastmasters Christchurch';
 const eventDescription = String(event.description || '').replace(/\s+/g, ' ').trim().slice(0, 155);
 const eventImage = event.imageUrl
   ? (event.imageUrl.startsWith('http') ? event.imageUrl : 'https://toastmasters.net.nz' + event.imageUrl)
-  : 'https://raw.githubusercontent.com/avontoastmasters/Website/refs/heads/main/og-image.png';
+  : 'https://toastmasters.net.nz/og-image.png';
 %>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

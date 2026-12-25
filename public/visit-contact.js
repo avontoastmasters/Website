@@ -4,13 +4,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const status = document.getElementById('contact-form-status');
   const submit = form.querySelector('button[type="submit"]');
+  const phone = document.getElementById('contact-phone');
+  const phoneError = 'Please enter numbers only in the phone number field. Do not use letters, spaces or symbols.';
+
+  function validatePhone(showMessage = false) {
+    const invalid = phone.value !== '' && !/^[0-9]+$/.test(phone.value);
+    phone.setCustomValidity(invalid ? phoneError : '');
+
+    if (invalid && showMessage) {
+      status.textContent = phoneError;
+      status.className = 'contact-form-status is-error';
+    } else if (!invalid && status.textContent === phoneError) {
+      status.textContent = '';
+      status.className = 'contact-form-status';
+    }
+
+    return !invalid;
+  }
+
+  phone.addEventListener('input', () => validatePhone(true));
+  phone.addEventListener('blur', () => validatePhone(true));
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
     status.textContent = '';
     status.className = 'contact-form-status';
 
-    if (!form.reportValidity()) return;
+    if (!validatePhone(true) || !form.reportValidity()) return;
 
     const data = new FormData(form);
     const token = data.get('cf-turnstile-response');
@@ -38,6 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       form.reset();
+      phone.setCustomValidity('');
       if (window.turnstile) window.turnstile.reset();
       window.dataLayer = window.dataLayer || [];
       const isGuestVisit = window.location.pathname === '/free-visit';

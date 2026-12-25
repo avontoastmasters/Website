@@ -36,7 +36,7 @@
 
               <div class="contact-field">
                 <label for="contact-phone">Phone number <span class="optional">(optional)</span></label>
-                <input id="contact-phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
+                <input id="contact-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]+" title="Please enter numbers only. Do not use letters, spaces or symbols." autocomplete="tel" maxlength="40">
               </div>
 
               <div class="contact-field">
@@ -90,4 +90,66 @@
       </div>
     </div>
   </section>
+
+  <!-- VENUE AND VISITOR PARKING PHOTOS -->
+  <section class="section venue-photo-section" aria-labelledby="venue-photos-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow blue">FIND US</p>
+          <h2 id="venue-photos-title">Our venue and <em>visitor parking.</em></h2>
+        </div>
+        <p>Here is a look at our meeting venue and the nearby visitor parking area before you arrive.</p>
+      </div>
+
+      <div class="meetings-venue-layout">
+        <div>
+          <p class="eyebrow blue">MEETING VENUE</p>
+          <h3>St Albans Community Centre</h3>
+          <p>1049 Colombo Street, St Albans, Christchurch 8014.</p>
+          <a class="arrow-link" target="_blank" rel="noopener noreferrer"
+             href="https://www.google.com/maps/search/?api=1&query=St+Albans+Community+Centre+1049+Colombo+Street+Christchurch">
+            Directions to the community centre ↗
+          </a>
+        </div>
+        <figure class="venue-photo">
+          <img src="https://i.postimg.cc/90xHHD3J/image.png"
+               alt="St Albans Community Centre at 1049 Colombo Street, Christchurch"
+               loading="lazy">
+          <figcaption>Our regular Avon Toastmasters meeting venue.</figcaption>
+        </figure>
+      </div>
+
+      <div class="parking-photo-heading">
+        <div>
+          <p class="eyebrow blue">VISITOR PARKING</p>
+          <h2>Parking at <em>126 Caledonian Road.</em></h2>
+        </div>
+        <p>Visitor parking is available at 126 Caledonian Road, Christchurch.</p>
+      </div>
+
+      <div class="parking-photo-grid">
+        <figure class="venue-photo">
+          <img src="https://i.postimg.cc/fW16mQzD/image.png"
+               alt="Visitor parking area at 126 Caledonian Road, Christchurch"
+               loading="lazy">
+          <figcaption>Visitor parking area.</figcaption>
+        </figure>
+        <figure class="venue-photo">
+          <img src="https://i.postimg.cc/fyQfWCss/image.png"
+               alt="Additional view of visitor parking at 126 Caledonian Road"
+               loading="lazy">
+          <figcaption>Another view of the parking area.</figcaption>
+        </figure>
+      </div>
+
+      <p class="parking-directions">
+        <a class="arrow-link" target="_blank" rel="noopener noreferrer"
+           href="https://www.google.com/maps/search/?api=1&query=126+Caledonian+Road+Christchurch">
+          Directions to visitor parking ↗
+        </a>
+      </p>
+    </div>
+  </section>
+
 </main>
