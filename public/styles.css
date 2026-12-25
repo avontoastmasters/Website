@@ -1757,3 +1757,26 @@ a[href^="tel:"] {
 .reviews-footer{margin:28px 0 0;text-align:center}
 @media(max-width:600px){.reviews-heading{margin-bottom:25px}.review-slide{padding:25px 22px}.review-topline{margin-bottom:22px}.review-author{gap:13px;margin-bottom:20px}.review-author img{width:76px;height:76px;flex-basis:76px}.review-slide blockquote{padding-left:16px;font-size:1rem;line-height:1.75}.reviews-controls{gap:14px}.review-arrow{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.reviews-track,.review-arrow,.review-dot{transition:none!important}}
+
+
+/* Review carousel: let each testimonial card fit its own text length. */
+.reviews-viewport {
+  height: auto;
+  overflow: hidden;
+  transition: height .35s ease;
+}
+.reviews-track {
+  align-items: flex-start;
+}
+.review-slide {
+  height: auto;
+  min-height: 0;
+}
+.review-slide blockquote {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reviews-viewport {
+    transition: none;
+  }
+}
