@@ -5,3 +5,8 @@ node_modules/
 npm-debug.log*
 
 data/
+
+# Local backup files
+/backups/
+*.backup*
+*.phone-validation-backup
